@@ -1,0 +1,6 @@
+{
+  "name": "AK studio creators",
+  "description": "AI creator suite AK studio creators with ForgeAIEngine, Creator AI, Gemini Voice AI & TTS, Subtitles AI with local audio extraction, and Audio Studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

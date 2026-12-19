@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AK studio creators</string>
+    <string name="brand_studio">SUITE CREATIVA IA</string>
+    <string name="brand_engine">ForgeAIEngine</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_studio">Inicio</string>
+    <string name="nav_creator">Crear</string>
+    <string name="nav_voice">Voz</string>
+    <string name="nav_subtitles">Subtítulos</string>
+    <string name="nav_audio">Biblioteca</string>
+
+    <!-- Home Screen -->
+    <string name="studio_title">AK studio creators</string>
+    <string name="studio_welcome">¿Listo para crear?</string>
+    <string name="studio_subtitle">Crea guiones, voces IA, subtítulos y audios listos para exportar a CapCut, Premiere y cualquier editor.</string>
+    <string name="studio_start_creating">Comenzar a crear</string>
+    <string name="studio_suite_badge">SUITE IA PRO</string>
+    <string name="studio_export_ready_pill">WAV · SRT · VTT · TXT</string>
+    <string name="studio_quick_tools">Herramientas creativas</string>
+    <string name="studio_recent_activity">Proyectos recientes</string>
+    <string name="studio_see_all">Ver todo</string>
+    <string name="studio_empty_activity">Tus guiones, voces y subtítulos aparecerán aquí en cuanto los crees.</string>
+    <string name="studio_settings_cd">Abrir configuración</string>
+
+    <!-- 6 Home Module Cards -->
+    <string name="card_creator_title">CREATOR AI</string>
+    <string name="card_creator_desc">Guiones, ideas, narraciones y ganchos</string>
+    <string name="card_voice_title">AK VOICE</string>
+    <string name="card_voice_desc">Voces IA y locales sin internet</string>
+    <string name="card_tts_title">TEXT TO SPEECH</string>
+    <string name="card_tts_desc">Convierte texto en narración limpia</string>
+    <string name="card_subtitles_title">SUBTITLES AI</string>
+    <string name="card_subtitles_desc">Subtítulos editables con exportación SRT/VTT</string>
+    <string name="card_audio_title">AUDIO STUDIO</string>
+    <string name="card_audio_desc">Recorta, normaliza y organiza audios WAV</string>
+    <string name="card_projects_title">MY PROJECTS</string>
+    <string name="card_projects_desc">Guiones, voces y recursos exportados</string>
+
+    <!-- Export Shortcut Banner -->
+    <string name="home_exports_title">Recursos exportados</string>
+    <string name="home_exports_desc">Listos para usar en CapCut, Premiere y editores de escritorio</string>
+    <string name="home_exports_cta">Abrir Biblioteca</string>
+
+    <!-- Library / My Projects Screen -->
+    <string name="library_title">Mis Proyectos</string>
+    <string name="library_subtitle">Todos tus guiones, voces, subtítulos y exportaciones</string>
+    <string name="library_tab_audios">Audios</string>
+    <string name="library_tab_scripts">Guiones</string>
+    <string name="library_tab_subtitles">Subtítulos</string>
+    <string name="library_empty_scripts">Aún no tienes guiones guardados. Crea y guarda uno en Creator AI.</string>
+    <string name="library_empty_subtitles">Aún no tienes subtítulos guardados. Importa audio o video en Subtitles AI.</string>
+    <string name="library_export_txt">Exportar TXT</string>
+    <string name="library_open">Abrir</string>
+
+    <!-- Provider statuses (shown in Settings) -->
+    <string name="provider_ready">Listo</string>
+    <string name="provider_not_configured">Requiere proxy</string>
+    <string name="provider_gemini_desc">Firebase AI Logic + App Check (sin API key local)</string>
+    <string name="provider_local_tts_desc">TTS local de Android sin internet (velocidad y tono)</string>
+    <string name="provider_tts_desc">gemini-3.8-flash-tts + respaldo lite</string>
+    <string name="provider_elevenlabs_desc">Adaptador proxy backend (sin clave en la app)</string>
+    <string name="provider_transcription_desc">MediaExtractor + JSON multimodal Gemini</string>
+
+    <!-- Creator AI -->
+    <string name="creator_title">Creator AI</string>
+    <string name="creator_subtitle">Guiones, ideas, narraciones y planes de contenido</string>
+    <string name="creator_mode_ideas">Ideas</string>
+    <string name="creator_mode_script">Guión</string>
+    <string name="creator_mode_narration">Narración</string>
+    <string name="creator_mode_titles">Títulos</string>
+    <string name="creator_mode_adapt">Adaptar</string>
+    <string name="creator_mode_improve">Mejorar</string>
+    <string name="creator_mode_intros">Intros</string>
+    <string name="creator_mode_plan">Plan</string>
+    <string name="creator_platform_label">Plataforma</string>
+    <string name="creator_language_label">Salida</string>
+    <string name="creator_tone_label">Tono</string>
+    <string name="creator_prompt_hint">Describe tu tema, audiencia o pega un texto para mejorar…</string>
+    <string name="creator_generate">Generar con IA</string>
+    <string name="creator_cancel">Detener</string>
+    <string name="creator_send_to_voice">Enviar a Voz</string>
+    <string name="creator_copy">Copiar</string>
+    <string name="creator_copied">Copiado al portapapeles</string>
+    <string name="creator_export">Exportar TXT</string>
+    <string name="creator_save">Guardar</string>
+    <string name="creator_saved">Guardado en Mis Proyectos</string>
+    <string name="creator_history">Guiones Guardados</string>
+    <string name="creator_empty_history">Aún no hay guiones guardados. Genera tu primera idea o guión arriba.</string>
+    <string name="creator_streaming">Generando con Gemini…</string>
+    <string name="creator_phase_validating">Validando entrada…</string>
+    <string name="creator_fallback_notice">Respaldo rápido activo</string>
+    <string name="creator_stats_badge">%1$d palabras · ~%2$ds</string>
+    <string name="creator_starters_label">Ideas rápidas</string>
+    <string name="creator_starter_viral">Gancho viral de 60s sobre herramientas IA</string>
+    <string name="creator_starter_doc">Intro documental sobre misterios del espacio</string>
+    <string name="creator_starter_tutorial">Guión tutorial paso a paso para principiantes</string>
+    <string name="creator_starter_promo">Anuncio energético de 30s para lanzamiento</string>
+
+    <!-- AK VOICE -->
+    <string name="voice_title">AK VOICE</string>
+    <string name="voice_subtitle">Voces IA y locales modulares</string>
+    <string name="voice_engine_gemini">Gemini</string>
+    <string name="voice_engine_local">Local</string>
+    <string name="voice_engine_elevenlabs">ElevenLabs</string>
+    <string name="voice_source_gemini">Gemini TTS</string>
+    <string name="voice_source_local">Android TTS</string>
+    <string name="voice_source_elevenlabs">ElevenLabs</string>
+    <string name="voice_tab_narrate">AK VOICE</string>
+    <string name="voice_tab_tts">TTS Rápido</string>
+    <string name="voice_provider_label">Motor</string>
+    <string name="voice_select_voice">Voz</string>
+    <string name="voice_count_badge">%1$d</string>
+    <string name="voice_cat_favorites">Favoritas</string>
+    <string name="voice_cat_all">Todas</string>
+    <string name="voice_cat_featured">Top</string>
+    <string name="voice_cat_loquendo">Loquendo</string>
+    <string name="voice_cat_spanish">Español</string>
+    <string name="voice_cat_english">Inglés</string>
+    <string name="voice_cat_other">Otros</string>
+    <string name="voice_favorite_add">Guardar favorita</string>
+    <string name="voice_favorite_remove">Quitar favorita</string>
+    <string name="voice_favorites_empty">Toca el corazón en una voz para guardarla aquí.</string>
+    <string name="voice_controls_title">Ajustes de audio</string>
+    <string name="voice_pitch_label">Tono</string>
+    <string name="voice_pitch_local_only">El control de tono aplica al motor Local.</string>
+    <string name="audio_volume_label">Volumen</string>
+    <string name="voice_featured_badge">TOP</string>
+    <string name="voice_loquendo_banner">Cadencia estilo Loquendo con Gemini TTS.</string>
+    <string name="voice_loquendo_applied">%1$s · Loquendo listo</string>
+    <string name="voice_director_title">TTS Director · Estilo Loquendo</string>
+    <string name="voice_director_note">Inspirado en la cadencia clásica estilo Loquendo / TTS Director usando Gemini TTS real.</string>
+    <string name="voice_director_classic">Clásico Narrador</string>
+    <string name="voice_director_ironic">Irónico / Meme</string>
+    <string name="voice_director_dramatic">Historia Dramática</string>
+    <string name="voice_director_trailer">Tráiler Épico</string>
+    <string name="voice_director_applied">Aplicado %1$s (%2$s)</string>
+    <string name="voice_cat_narrator">Narrador</string>
+    <string name="voice_cat_viral">Viral</string>
+    <string name="voice_cat_warm">Cálida</string>
+    <string name="voice_cat_deep">Profunda</string>
+    <string name="voice_cat_podcast">Podcast</string>
+    <string name="voice_test_sample_btn">Probar frase</string>
+    <string name="voice_test_sample_text">Bienvenido a AK studio creators. Convierte tus ideas en guiones profesionales, voces IA de estudio y subtítulos perfectos en segundos.</string>
+    <string name="voice_select_language">Idioma</string>
+    <string name="voice_style_label">Dirección / Estilo (opcional)</string>
+    <string name="voice_style_hint">ej. narrador documental sereno, claro y natural</string>
+    <string name="voice_style_helper">Solo guía el tono: nunca se lee en voz alta.</string>
+    <string name="voice_presets_label">Estilos rápidos</string>
+    <string name="voice_preset_doc">Documental</string>
+    <string name="voice_preset_viral">Viral</string>
+    <string name="voice_preset_calm">Sereno</string>
+    <string name="voice_preset_epic">Épico</string>
+    <string name="voice_preset_podcast">Podcast</string>
+    <string name="voice_preset_promo">Promo</string>
+    <string name="voice_preset_doc_prompt">Narrador documental sereno y con autoridad, pausas claras</string>
+    <string name="voice_preset_viral_prompt">Presentador viral enérgico y directo, gancho fuerte</string>
+    <string name="voice_preset_calm_prompt">Voz cálida, suave y relajante para contar historias</string>
+    <string name="voice_preset_epic_prompt">Narrador grave y épico de tráiler con tensión dramática</string>
+    <string name="voice_preset_podcast_prompt">Anfitrión de podcast natural, cercano y conversacional</string>
+    <string name="voice_preset_promo_prompt">Locutor comercial alegre, seguro y con ritmo ágil</string>
+    <string name="voice_text_label">Texto de narración</string>
+    <string name="voice_text_hint">Escribe o pega el texto para sintetizar en audio real…</string>
+    <string name="voice_title_label">Título de pista</string>
+    <string name="voice_title_hint">Nombre opcional para Mis Proyectos</string>
+    <string name="voice_generate">Generar Audio</string>
+    <string name="voice_generate_and_play">Generar y escuchar</string>
+    <string name="voice_generating">Sintetizando audio…</string>
+    <string name="voice_speed_label">Velocidad de reproducción</string>
+    <string name="voice_pitch_note">El tono y la expresión se guían por estilo en Gemini TTS; ElevenLabs usa la configuración de tu proxy backend.</string>
+    <string name="voice_elevenlabs_banner">El adaptador ElevenLabs requiere una URL segura de proxy backend en Configuración. No se guarda ninguna clave API en la app Android.</string>
+    <string name="voice_open_settings">Configurar Proxy</string>
+    <string name="voice_export_wav">Exportar WAV</string>
+    <string name="voice_share">Compartir</string>
+    <string name="voice_saved_badge">Guardado en Biblioteca</string>
+    <string name="voice_chars_counter">%1$d / %2$d caracteres</string>
+    <string name="voice_est_duration">Est. ~%1$ds</string>
+
+    <!-- Subtitles AI -->
+    <string name="subtitles_title">Subtitles AI</string>
+    <string name="subtitles_subtitle">Graba, transcribe y exporta SRT / VTT</string>
+    <string name="subtitles_import_btn">Importar Audio / Video</string>
+    <string name="subtitles_record_btn">Grabar Voz</string>
+    <string name="subtitles_stop_record">Detener Grabación</string>
+    <string name="subtitles_recording_live">Grabando en vivo · %1$s</string>
+    <string name="subtitles_mic_permission_denied">Se requiere permiso de micrófono para grabar voz y transcribirla.</string>
+    <string name="subtitles_recording_saved">Grabación lista para transcribir</string>
+    <string name="subtitles_recording_error">No se pudo grabar audio: %1$s</string>
+    <string name="subtitles_import_hint">Importa con el selector de Android (sin permisos amplios) o graba tu voz al instante para convertir voz a texto. Máx. 20 MB.</string>
+    <string name="subtitles_language_label">Idioma hablado</string>
+    <string name="subtitles_extracting">Extrayendo pista de audio localmente…</string>
+    <string name="subtitles_transcribing">Generando subtítulos con tiempos…</string>
+    <string name="subtitles_transcribe_btn">Transcribir y Generar</string>
+    <string name="subtitles_selected_file">Archivo seleccionado</string>
+    <string name="subtitles_export_srt">Exportar SRT</string>
+    <string name="subtitles_export_vtt">Exportar VTT</string>
+    <string name="subtitles_copy_transcript">Copiar texto</string>
+    <string name="subtitles_export_txt">Exportar TXT</string>
+    <string name="subtitles_send_to_creator">A Creator</string>
+    <string name="subtitles_transcript_copied">Transcripción copiada al portapapeles</string>
+    <string name="subtitles_add_cue">Añadir línea</string>
+    <string name="subtitles_delete_cue">Eliminar línea</string>
+    <string name="subtitles_start_ms">Inicio (ms)</string>
+    <string name="subtitles_end_ms">Fin (ms)</string>
+    <string name="subtitles_cue_text">Texto del subtítulo</string>
+    <string name="subtitles_save">Guardar Proyecto</string>
+    <string name="subtitles_saved">Guardado en Mis Proyectos</string>
+    <string name="subtitles_saved_projects">Subtítulos Guardados</string>
+    <string name="subtitles_empty_cues">Importa un archivo de audio o video, o graba tu voz para generar subtítulos editables con marcas de tiempo.</string>
+    <string name="subtitles_preview_tab">Editor</string>
+    <string name="subtitles_raw_tab">SRT / VTT</string>
+
+    <!-- Audio Studio -->
+    <string name="audio_title">Audio Studio</string>
+    <string name="audio_subtitle">Reproduce, recorta, normaliza y exporta audios</string>
+    <string name="audio_import">Importar</string>
+    <string name="audio_search_hint">Buscar audios, guiones o etiquetas…</string>
+    <string name="audio_filter_all">Todos</string>
+    <string name="audio_filter_voice">Voice AI</string>
+    <string name="audio_filter_tts">TTS</string>
+    <string name="audio_filter_imported">Importados</string>
+    <string name="audio_filter_processed">Procesados</string>
+    <string name="audio_empty_title">Aún no hay archivos de audio</string>
+    <string name="audio_empty_desc">Genera narraciones en Voice AI o importa un audio para organizarlo y exportarlo aquí.</string>
+    <string name="audio_play">Reproducir</string>
+    <string name="audio_pause">Pausar</string>
+    <string name="audio_rename">Renombrar</string>
+    <string name="audio_delete">Eliminar</string>
+    <string name="audio_export">Exportar</string>
+    <string name="audio_share">Compartir</string>
+    <string name="audio_transcribe">Transcribir</string>
+    <string name="audio_tools_title">Herramientas de Procesamiento WAV</string>
+    <string name="audio_normalize">Normalizar Pico (-1 dB)</string>
+    <string name="audio_trim">Recortar Rango</string>
+    <string name="audio_trim_start">Inicio %</string>
+    <string name="audio_trim_end">Fin %</string>
+    <string name="audio_processing_done">Copia procesada guardada</string>
+    <string name="audio_rename_title">Renombrar Audio</string>
+    <string name="audio_collection_label">Colección / Etiqueta</string>
+    <string name="audio_save">Guardar</string>
+    <string name="audio_cancel">Cancelar</string>
+    <string name="audio_non_wav_note">El recorte y normalizado local admiten archivos WAV PCM sin comprimir (incluyendo las salidas de Gemini TTS).</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Configuración y Proveedores</string>
+    <string name="settings_language_title">Idioma de la aplicación</string>
+    <string name="settings_language_desc">Cambia la interfaz al instante entre español e inglés.</string>
+    <string name="settings_language_system">Sistema</string>
+    <string name="settings_language_es">Español</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_providers_section">Proveedores de IA activos</string>
+    <string name="settings_security_title">Arquitectura de Seguridad</string>
+    <string name="settings_security_body">No se almacena ninguna clave API en la app Android ni en el repositorio. Gemini y Gemini TTS se autentican mediante Firebase AI Logic con atestación App Check.</string>
+    <string name="settings_default_voice_provider">Proveedor de voz predeterminado</string>
+    <string name="settings_elevenlabs_section">Proxy Backend ElevenLabs</string>
+    <string name="settings_elevenlabs_url_label">URL HTTPS del Endpoint Proxy</string>
+    <string name="settings_elevenlabs_url_hint">https://tu-backend.ejemplo.com/v1/tts</string>
+    <string name="settings_elevenlabs_voice_label">Voice ID predeterminado (opcional)</string>
+    <string name="settings_elevenlabs_note">El proxy debe custodiar ELEVENLABS_API_KEY en el servidor y aceptar POST JSON {text, voiceId, languageCode} devolviendo audio/mpeg o audio/wav.</string>
+    <string name="settings_save">Guardar Configuración</string>
+    <string name="settings_saved">Configuración actualizada</string>
+    <string name="settings_cloud_ready_title">Listo para sincronización en nube</string>
+    <string name="settings_cloud_ready_body">El almacenamiento actual es local (Room + archivos privados) detrás de interfaces de repositorio listas para conectar Firestore y Google Sign-In.</string>
+
+    <!-- Common & Errors -->
+    <string name="action_retry">Reintentar</string>
+    <string name="action_dismiss">Cerrar</string>
+    <string name="action_close">Cerrar</string>
+    <string name="lang_auto">Auto</string>
+    <string name="lang_es">Español</string>
+    <string name="lang_en">English</string>
+    <string name="error_duplicate">Esta misma solicitud ya está en ejecución. Espera un momento.</string>
+    <string name="error_rate_limit">Límite de frecuencia activo. Reintenta en %1$d s.</string>
+    <string name="error_timeout">La solicitud agotó el tiempo tras el intento principal y el respaldo. Intenta de nuevo.</string>
+    <string name="error_network">Sin conexión a internet. Verifica tu red.</string>
+    <string name="error_media_too_large">El audio extraído (%1$s) supera el límite de 20 MB en línea. Elige un clip más corto o un audio comprimido.</string>
+    <string name="error_provider_not_configured">%1$s no está configurado. Falta: %2$s.</string>
+    <string name="error_validation">Introduce datos válidos antes de continuar.</string>
+    <string name="error_empty_response">El modelo devolvió una respuesta vacía.</string>
+    <string name="error_export_failed">No se pudo exportar el archivo: %1$s</string>
+    <string name="export_success">Archivo exportado correctamente</string>
+    <string name="no_export_app">No hay aplicación disponible para compartir este archivo.</string>
+
+    <!-- One-time Feedback Dialog -->
+    <string name="feedback_title">¿Qué debemos mejorar?</string>
+    <string name="feedback_subtitle">Califica tu experiencia y cuéntanos qué te gustaría mejorar o agregar.</string>
+    <string name="feedback_comment_hint">Escribe tu sugerencia o comentario aquí…</string>
+    <string name="feedback_submit">Enviar opinión</string>
+    <string name="feedback_thanks">¡Gracias por tu opinión! Guardada en tu dispositivo.</string>
+    <string name="feedback_close_cd">Cerrar ventana de opinión</string>
+    <string name="feedback_star_cd">Calificar %1$d de 5 estrellas</string>
+</resources>
