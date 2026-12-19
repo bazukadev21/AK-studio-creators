@@ -290,4 +290,55 @@
     <string name="feedback_thanks">¡Gracias por tu opinión! Guardada en tu dispositivo.</string>
     <string name="feedback_close_cd">Cerrar ventana de opinión</string>
     <string name="feedback_star_cd">Calificar %1$d de 5 estrellas</string>
+
+    <!-- First-Launch Welcome Screen -->
+    <string name="welcome_title">¡BIENVENIDO A AK STUDIO CREATORS!</string>
+    <string name="welcome_thanks">Gracias por formar parte de este proyecto.</string>
+    <string name="welcome_body_dev">AK STUDIO CREATORS sigue en desarrollo y estamos trabajando para ofrecerte nuevas herramientas de inteligencia artificial, voces, audio, subtítulos y muchas más funciones para creadores de contenido.</string>
+    <string name="welcome_body_feedback">Si encuentras algún error, tienes algún problema o te gustaría que agregáramos una nueva función, puedes dejarnos tu comentario en TikTok.</string>
+    <string name="welcome_tiktok_label">TikTok oficial: @akstudio.officialx</string>
+    <string name="welcome_body_opinion">Tu opinión nos ayuda a mejorar.</string>
+    <string name="welcome_body_patience">Ten paciencia: estamos trabajando para construir algo cada vez mejor. Esto apenas comienza. Próximamente llegarán nuevas funciones y actualizaciones.</string>
+    <string name="welcome_closing">¡Gracias por apoyar AK STUDIO CREATORS!</string>
+    <string name="welcome_enter_button">ENTRAR A AK STUDIO</string>
+    <string name="welcome_kicker_badge">SUITE CREATIVA IA · v1.0</string>
+    <string name="welcome_chip_voice">AK VOICE</string>
+    <string name="welcome_chip_scripts">Guiones IA</string>
+    <string name="welcome_chip_subs">Subtítulos</string>
+    <string name="tiktok_handle_copied">@akstudio.officialx copiado al portapapeles</string>
+
+    <!-- Community, Updates & Roadmap -->
+    <string name="community_section_title">Comunidad y novedades</string>
+    <string name="community_updates_btn">Novedades</string>
+    <string name="community_feedback_btn">Sugerencias / Errores</string>
+    <string name="community_tiktok_btn">TikTok @akstudio.officialx</string>
+    <string name="community_settings_desc">Consulta novedades, envía sugerencias, reporta errores o escríbenos en TikTok.</string>
+    <string name="updates_dialog_title">Novedades · v1.0</string>
+    <string name="updates_dialog_subtitle">Funciones activas y próximas mejoras para creadores</string>
+    <string name="updates_current_label">Disponible ahora</string>
+    <string name="updates_item_voice">AK VOICE con Gemini TTS, Android TTS sin internet, presets Loquendo y favoritas</string>
+    <string name="updates_item_volume">Audio normalizado con control de volumen en vivo de 0% a 150%</string>
+    <string name="updates_item_subtitles">Subtitles AI con grabación en vivo y exportación SRT/VTT</string>
+    <string name="updates_item_settings">Configuración persistente de idioma, voz, controles de audio y módulos IA</string>
+    <string name="updates_roadmap_label">Próximamente</string>
+    <string name="roadmap_section_title">Próximamente</string>
+    <string name="roadmap_badge_soon">PRÓXIMAMENTE</string>
+    <string name="roadmap_sfx_title">Efectos de sonido</string>
+    <string name="roadmap_sfx_desc">Biblioteca curada de transiciones, impactos y SFX</string>
+    <string name="roadmap_templates_title">Plantillas Pro</string>
+    <string name="roadmap_templates_desc">Paquetes ampliados para ganchos, historias y anuncios</string>
+    <string name="roadmap_cloud_title">Nube AK</string>
+    <string name="roadmap_cloud_desc">Respaldo opcional para proyectos, guiones y favoritas</string>
+
+    <!-- Creator AI Script Templates -->
+    <string name="creator_templates_label">Plantillas de guión</string>
+    <string name="creator_tpl_tiktok_name">TikTok Viral (60s)</string>
+    <string name="creator_tpl_tiktok_prompt">Escribe un guión ágil de 60 segundos para TikTok con gancho de 3 segundos, 3 puntos de alto valor y llamada a comentar sobre: </string>
+    <string name="creator_tpl_youtube_name">YouTube Intro</string>
+    <string name="creator_tpl_youtube_prompt">Escribe un guión atractivo para YouTube con apertura impactante, desarrollo claro, puntos clave y llamada a suscribirse sobre: </string>
+    <string name="creator_tpl_shorts_name">Shorts / Reels</string>
+    <string name="creator_tpl_shorts_prompt">Crea un guión vertical de 30 segundos para Shorts/Reels con indicaciones visuales rápidas y narración directa sobre: </string>
+    <string name="creator_tpl_podcast_name">Narración Podcast</string>
+    <string name="creator_tpl_podcast_prompt">Escribe una introducción cálida y conversacional para podcast con pausas naturales sobre: </string>
+    <string name="creator_template_applied">Plantilla cargada: %1$s</string>
 </resources>

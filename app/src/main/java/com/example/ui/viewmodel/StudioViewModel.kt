@@ -27,6 +27,7 @@ data class StudioHubUiState(
     val providers: List<ProviderStatus> = emptyList(),
     val settings: EngineSettings = EngineSettings(),
     val settingsSavedTick: Int = 0,
+    val isSettingsLoaded: Boolean = false,
 )
 
 class StudioViewModel(
@@ -54,6 +55,7 @@ class StudioViewModel(
             providers = engine.providerStatuses(),
             settings = settings,
             settingsSavedTick = tick,
+            isSettingsLoaded = true,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -73,6 +75,12 @@ class StudioViewModel(
         val current = uiState.value.settings
         if (current.appLanguage == language) return
         saveSettings(current.copy(appLanguage = language))
+    }
+
+    fun completeWelcome() {
+        val current = uiState.value.settings
+        if (current.hasSeenWelcome) return
+        saveSettings(current.copy(hasSeenWelcome = true))
     }
 
     fun recordGenerationCompletedAndShouldShowFeedback(): Boolean {

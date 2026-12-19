@@ -106,6 +106,29 @@ class CreatorViewModel(
         _form.update { it.copy(prompt = prompt) }
     }
 
+    fun applyTemplate(
+        mode: CreatorMode,
+        platform: TargetPlatform,
+        tone: CreatorTone,
+        prompt: String,
+    ) {
+        _form.update {
+            it.copy(
+                mode = mode,
+                platform = platform,
+                tone = tone,
+                prompt = prompt,
+            )
+        }
+        persistSettings {
+            it.copy(
+                creatorModeName = mode.name,
+                creatorPlatformName = platform.name,
+                creatorToneName = tone.name,
+            )
+        }
+    }
+
     fun clearError() {
         if (_engineState.value is EngineState.Failed) {
             _engineState.value = EngineState.Idle

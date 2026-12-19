@@ -45,6 +45,7 @@ class SettingsDataStore(private val context: Context) {
         val FEEDBACK_RATING = intPreferencesKey("feedback_rating")
         val FEEDBACK_TEXT = stringPreferencesKey("feedback_text")
         val FEEDBACK_TIMESTAMP_MS = longPreferencesKey("feedback_timestamp_ms")
+        val HAS_SEEN_WELCOME = booleanPreferencesKey("has_seen_welcome")
     }
 
     val settingsFlow: Flow<EngineSettings> = context.forgePrefsDataStore.data.map { prefs ->
@@ -80,6 +81,7 @@ class SettingsDataStore(private val context: Context) {
             feedbackRating = (prefs[Keys.FEEDBACK_RATING] ?: 0).coerceIn(0, 5),
             feedbackText = prefs[Keys.FEEDBACK_TEXT].orEmpty(),
             feedbackTimestampMs = prefs[Keys.FEEDBACK_TIMESTAMP_MS] ?: 0L,
+            hasSeenWelcome = prefs[Keys.HAS_SEEN_WELCOME] ?: false,
         )
     }
 
@@ -107,6 +109,7 @@ class SettingsDataStore(private val context: Context) {
             prefs[Keys.FEEDBACK_RATING] = settings.feedbackRating.coerceIn(0, 5)
             prefs[Keys.FEEDBACK_TEXT] = settings.feedbackText.trim()
             prefs[Keys.FEEDBACK_TIMESTAMP_MS] = settings.feedbackTimestampMs
+            prefs[Keys.HAS_SEEN_WELCOME] = settings.hasSeenWelcome
         }
     }
 }

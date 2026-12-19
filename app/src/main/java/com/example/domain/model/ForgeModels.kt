@@ -221,6 +221,7 @@ data class EngineSettings(
     val feedbackRating: Int = 0,
     val feedbackText: String = "",
     val feedbackTimestampMs: Long = 0L,
+    val hasSeenWelcome: Boolean = false,
 ) {
     val isElevenLabsConfigured: Boolean
         get() = elevenLabsProxyUrl.trim().startsWith("https://", ignoreCase = true) &&

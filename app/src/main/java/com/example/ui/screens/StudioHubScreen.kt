@@ -28,16 +28,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CloudQueue
 import androidx.compose.material.icons.rounded.FolderSpecial
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.RateReview
 import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -52,6 +58,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -65,6 +72,7 @@ import com.example.ui.components.AkLogoVariant
 import com.example.ui.components.EmptyStudioState
 import com.example.ui.components.GlowingIconOrb
 import com.example.ui.components.SectionHeader
+import com.example.ui.components.openOfficialTikTok
 import com.example.ui.theme.BorderSubtle
 import com.example.ui.theme.ForgeAmber
 import com.example.ui.theme.GraphiteSurface
@@ -87,8 +95,11 @@ fun StudioHubScreen(
     onOpenAudioStudio: () -> Unit,
     onOpenProjectsTab: (Int) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenUpdates: () -> Unit,
+    onOpenFeedback: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             modifier = Modifier
@@ -330,6 +341,167 @@ fun StudioHubScreen(
                     }
                 }
             }
+
+            // 7. Honest Upcoming Roadmap Strip (informational — labeled PRÓXIMAMENTE, zero dead buttons)
+            item {
+                SectionHeader(title = stringResource(R.string.roadmap_section_title))
+            }
+
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    RoadmapPreviewCard(
+                        title = stringResource(R.string.roadmap_sfx_title),
+                        description = stringResource(R.string.roadmap_sfx_desc),
+                        icon = Icons.Rounded.MusicNote,
+                        accent = StudioCyan,
+                    )
+                    RoadmapPreviewCard(
+                        title = stringResource(R.string.roadmap_templates_title),
+                        description = stringResource(R.string.roadmap_templates_desc),
+                        icon = Icons.Rounded.AutoAwesome,
+                        accent = ForgeAmber,
+                    )
+                    RoadmapPreviewCard(
+                        title = stringResource(R.string.roadmap_cloud_title),
+                        description = stringResource(R.string.roadmap_cloud_desc),
+                        icon = Icons.Rounded.CloudQueue,
+                        accent = StudioViolet,
+                    )
+                }
+            }
+
+            // 8. Community, Updates & Feedback Card (all buttons real and wired)
+            item {
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    border = BorderStroke(1.dp, StudioViolet.copy(alpha = 0.34f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.RocketLaunch,
+                                contentDescription = null,
+                                tint = StudioViolet,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.community_section_title),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White,
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            OutlinedButton(
+                                onClick = onOpenUpdates,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("home_updates_button"),
+                            ) {
+                                Text(stringResource(R.string.community_updates_btn), maxLines = 1)
+                            }
+                            OutlinedButton(
+                                onClick = onOpenFeedback,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("home_feedback_button"),
+                            ) {
+                                Icon(Icons.Rounded.RateReview, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(R.string.community_feedback_btn), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = { openOfficialTikTok(context) },
+                            border = BorderStroke(1.dp, StudioCyan.copy(alpha = 0.45f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("home_tiktok_button"),
+                        ) {
+                            Icon(Icons.Rounded.Public, contentDescription = null, tint = StudioCyan, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.community_tiktok_btn), color = StudioCyan)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoadmapPreviewCard(
+    title: String,
+    description: String,
+    icon: ImageVector,
+    accent: Color,
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = GraphiteSurface.copy(alpha = 0.85f),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.25f)),
+        modifier = Modifier.width(200.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GlowingIconOrb(
+                    icon = icon,
+                    accent = accent,
+                    size = 34.dp,
+                    iconSize = 17.dp,
+                )
+                Surface(
+                    shape = CircleShape,
+                    color = accent.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
+                ) {
+                    Text(
+                        text = stringResource(R.string.roadmap_badge_soon),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = accent,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

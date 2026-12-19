@@ -10,15 +10,25 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.FolderSpecial
@@ -73,7 +83,11 @@ import com.example.core.ForgeAppContainer
 import com.example.core.configureAppCheck
 import com.example.domain.engine.EngineState
 import com.example.domain.model.AppLanguage
+import com.example.ui.components.AkBrandLogo
 import com.example.ui.components.AkFeedbackDialog
+import com.example.ui.components.AkLogoVariant
+import com.example.ui.components.AkUpdatesDialog
+import com.example.ui.screens.AkWelcomeScreen
 import com.example.ui.screens.CreatorAiScreen
 import com.example.ui.screens.LibraryScreen
 import com.example.ui.screens.SettingsScreen
@@ -82,6 +96,7 @@ import com.example.ui.screens.SubtitlesAiScreen
 import com.example.ui.screens.VoiceAiScreen
 import com.example.ui.theme.ForgeCreativeTheme
 import com.example.ui.theme.GraphiteSurface
+import com.example.ui.theme.ObsidianBackground
 import com.example.ui.theme.StudioViolet
 import com.example.ui.viewmodel.AudioStudioViewModel
 import com.example.ui.viewmodel.CreatorViewModel
@@ -179,6 +194,8 @@ private fun ForgeCreativeApp(container: ForgeAppContainer) {
     val appLanguage = studioState.settings.appLanguage
 
     var showFeedbackDialog by remember { mutableStateOf(false) }
+    var feedbackOpenedManually by remember { mutableStateOf(false) }
+    var showUpdatesDialog by remember { mutableStateOf(false) }
     var shownFeedbackThisSession by remember { mutableStateOf(false) }
     var prevCreatorDone by remember { mutableStateOf(false) }
     var prevVoiceDone by remember { mutableStateOf(false) }
@@ -196,11 +213,12 @@ private fun ForgeCreativeApp(container: ForgeAppContainer) {
         prevVoiceDone = voiceDone
         prevSubtitlesDone = subtitlesDone
 
-        if (newlyCompleted) {
+        if (newlyCompleted && studioState.settings.hasSeenWelcome) {
             val shouldShow = studioViewModel.recordGenerationCompletedAndShouldShowFeedback()
             if (shouldShow && !shownFeedbackThisSession && !showFeedbackDialog) {
                 delay(650L)
                 shownFeedbackThisSession = true
+                feedbackOpenedManually = false
                 showFeedbackDialog = true
             }
         }
@@ -241,6 +259,35 @@ private fun ForgeCreativeApp(container: ForgeAppContainer) {
         LocalConfiguration provides localizedBundle.second,
         LocalResources provides localizedBundle.third,
     ) {
+        val startupPhase = when {
+            !studioState.isSettingsLoaded -> 0
+            !studioState.settings.hasSeenWelcome -> 1
+            else -> 2
+        }
+
+        Crossfade(
+            targetState = startupPhase,
+            animationSpec = tween(durationMillis = 320),
+            label = "app_startup_crossfade",
+        ) { phase ->
+            when (phase) {
+                0 -> Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(ObsidianBackground),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AkBrandLogo(
+                        variant = AkLogoVariant.MONOGRAM,
+                        isProcessing = true,
+                        contentDescription = stringResource(R.string.app_name),
+                        modifier = Modifier.height(52.dp),
+                    )
+                }
+                1 -> AkWelcomeScreen(
+                    onEnterStudio = { studioViewModel.completeWelcome() },
+                )
+                else -> {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 600.dp
         val showChrome = currentRoute != ForgeRoutes.SETTINGS
@@ -324,6 +371,18 @@ private fun ForgeCreativeApp(container: ForgeAppContainer) {
                     navController = navController,
                     startDestination = ForgeRoutes.STUDIO,
                     modifier = Modifier.weight(1f),
+                    enterTransition = {
+                        fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 16 }
+                    },
+                    exitTransition = {
+                        fadeOut(tween(180))
+                    },
+                    popEnterTransition = {
+                        fadeIn(tween(220)) + slideInHorizontally(tween(220)) { -it / 16 }
+                    },
+                    popExitTransition = {
+                        fadeOut(tween(180)) + slideOutHorizontally(tween(180)) { it / 16 }
+                    },
                 ) {
                     composable(ForgeRoutes.STUDIO) {
                         StudioHubScreen(
@@ -347,6 +406,11 @@ private fun ForgeCreativeApp(container: ForgeAppContainer) {
                                 navigateTab(ForgeRoutes.AUDIO)
                             },
                             onOpenSettings = { navController.navigate(ForgeRoutes.SETTINGS) },
+                            onOpenUpdates = { showUpdatesDialog = true },
+                            onOpenFeedback = {
+                                feedbackOpenedManually = true
+                                showFeedbackDialog = true
+                            },
                         )
                     }
                     composable(ForgeRoutes.CREATOR) {
@@ -404,12 +468,27 @@ private fun ForgeCreativeApp(container: ForgeAppContainer) {
                             providers = studioState.providers,
                             onLanguageChange = { lang -> studioViewModel.updateLanguage(lang) },
                             onSave = { settings -> studioViewModel.saveSettings(settings) },
+                            onOpenUpdates = { showUpdatesDialog = true },
+                            onOpenFeedback = {
+                                feedbackOpenedManually = true
+                                showFeedbackDialog = true
+                            },
                             onBack = { navController.popBackStack() },
                         )
                     }
                 }
             }
         }
+        }
+
+        if (showUpdatesDialog) {
+            AkUpdatesDialog(
+                onOpenFeedback = {
+                    feedbackOpenedManually = true
+                    showFeedbackDialog = true
+                },
+                onDismiss = { showUpdatesDialog = false },
+            )
         }
 
         if (showFeedbackDialog) {
@@ -426,9 +505,14 @@ private fun ForgeCreativeApp(container: ForgeAppContainer) {
                 },
                 onDismiss = {
                     showFeedbackDialog = false
-                    studioViewModel.dismissFeedbackPrompt()
+                    if (!feedbackOpenedManually) {
+                        studioViewModel.dismissFeedbackPrompt()
+                    }
                 },
             )
+        }
+                }
+            }
         }
     }
 }

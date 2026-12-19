@@ -30,17 +30,77 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Configurar Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Instalar Android SDK 37 y Build-Tools 37.0.0
+      - name: Configurar Android SDK y componentes requeridos
         shell: bash
         run: |
           set -euo pipefail
-          SDKMANAGER="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-          "$SDKMANAGER" --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" \
-            || "$SDKMANAGER" --channel=1 --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
+
+          # Detectar Android SDK preinstalado en ubuntu-latest sin sobrescribirlo
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          mkdir -p "$SDK_ROOT"
+
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+
+          echo "Usando Android SDK en: $SDK_ROOT"
+
+          # Localizar sdkmanager existente (evita descargar cmdline-tools duplicados o en conflicto con v20.0)
+          SDKMANAGER=""
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          else
+            FOUND="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1 || true)"
+            if [ -n "$FOUND" ] && [ -x "$FOUND" ]; then
+              SDKMANAGER="$FOUND"
+            fi
+          fi
+
+          # Solo descargar Command-line Tools oficiales si no existe ningún sdkmanager funcional
+          if [ -z "$SDKMANAGER" ]; then
+            echo "No se encontró sdkmanager preinstalado; descargando Command-line Tools oficiales..."
+            TMP_ZIP="/tmp/android-cmdline-tools.zip"
+            TMP_DIR="/tmp/android-cmdline-tools-extract"
+            rm -rf "$TMP_ZIP" "$TMP_DIR"
+            mkdir -p "$TMP_DIR" "$SDK_ROOT/cmdline-tools"
+            curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip" -o "$TMP_ZIP"
+            unzip -q "$TMP_ZIP" -d "$TMP_DIR"
+            rm -rf "$SDK_ROOT/cmdline-tools/latest"
+            mv "$TMP_DIR/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
+            rm -rf "$TMP_ZIP" "$TMP_DIR"
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          fi
+
+          echo "sdkmanager detectado: $SDKMANAGER"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --version || true
+
+          # Aceptar licencias sin fallar por códigos de salida de yes/pipe
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
+
+          # Instalar solo los paquetes faltantes requeridos por app/build.gradle.kts (compileSdk 37.0, targetSdk 37)
+          TO_INSTALL=()
+          [ -d "$SDK_ROOT/platform-tools" ] || TO_INSTALL+=("platform-tools")
+          [ -d "$SDK_ROOT/platforms/android-37.0" ] || TO_INSTALL+=("platforms;android-37.0")
+          [ -d "$SDK_ROOT/build-tools/37.0.0" ] || TO_INSTALL+=("build-tools;37.0.0")
+
+          if [ ${#TO_INSTALL[@]} -gt 0 ]; then
+            echo "Instalando componentes faltantes: ${TO_INSTALL[*]}"
+            if ! "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "${TO_INSTALL[@]}"; then
+              echo "Reintentando instalación en channel=1 (preview/RC)..."
+              "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel=1 --install "${TO_INSTALL[@]}"
+            fi
+          else
+            echo "Todos los componentes requeridos ya están instalados."
+          fi
+
+          echo "Platforms disponibles:"
+          ls -1 "$SDK_ROOT/platforms" || true
+          echo "Build-Tools disponibles:"
+          ls -1 "$SDK_ROOT/build-tools" || true
+
+          test -d "$SDK_ROOT/platforms/android-37.0"
+          test -d "$SDK_ROOT/build-tools/37.0.0"
 
       - name: Configurar Gradle y caché
         uses: gradle/actions/setup-gradle@v4
@@ -86,6 +146,10 @@ jobs:
           test -f "gradle/libs.versions.toml"
           test -f "gradle/wrapper/gradle-wrapper.properties"
           test -f ".env.example"
+          echo "Versión de Gradle configurada:"
+          grep "distributionUrl" gradle/wrapper/gradle-wrapper.properties
+          echo "Versión de Java activa:"
+          java -version
           if [ -f "app/google-services.json" ]; then
             echo "app/google-services.json encontrado."
           else
@@ -116,7 +180,7 @@ jobs:
           echo "APK generado correctamente: $APK_PATH ($APK_SIZE)"
           echo "SHA-256: $APK_SHA256"
           {
-            echo "### AK STUDIO CREATORS — APK Debug generado"
+            echo "### AK STUDIO CREATORS — APK Debug generado correctamente"
             echo ""
             echo "- **Archivo:** \`$APK_PATH\`"
             echo "- **Tamaño:** $APK_SIZE"
@@ -131,3 +195,13 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Reportar fallo en el resumen
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo "### AK STUDIO CREATORS — La compilación del APK falló"
+            echo ""
+            echo "Revisa el paso marcado en rojo en los registros superiores para ver la causa exacta."
+          } >> "$GITHUB_STEP_SUMMARY"

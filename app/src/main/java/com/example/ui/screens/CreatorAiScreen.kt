@@ -245,6 +245,59 @@ fun CreatorAiScreen(
                                     )
                                 }
                             }
+                            Text(
+                                text = stringResource(R.string.creator_templates_label),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                            Row(
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                val templates = listOf(
+                                    Triple(
+                                        stringResource(R.string.creator_tpl_tiktok_name),
+                                        Triple(CreatorMode.SCRIPT, TargetPlatform.TIKTOK, CreatorTone.ENERGETIC),
+                                        stringResource(R.string.creator_tpl_tiktok_prompt),
+                                    ),
+                                    Triple(
+                                        stringResource(R.string.creator_tpl_youtube_name),
+                                        Triple(CreatorMode.SCRIPT, TargetPlatform.YOUTUBE, CreatorTone.CINEMATIC),
+                                        stringResource(R.string.creator_tpl_youtube_prompt),
+                                    ),
+                                    Triple(
+                                        stringResource(R.string.creator_tpl_shorts_name),
+                                        Triple(CreatorMode.SCRIPT, TargetPlatform.SHORTS_REELS, CreatorTone.DIRECT),
+                                        stringResource(R.string.creator_tpl_shorts_prompt),
+                                    ),
+                                    Triple(
+                                        stringResource(R.string.creator_tpl_podcast_name),
+                                        Triple(CreatorMode.NARRATION, TargetPlatform.PODCAST, CreatorTone.CALM),
+                                        stringResource(R.string.creator_tpl_podcast_prompt),
+                                    ),
+                                )
+                                templates.forEach { (name, config, tplPrompt) ->
+                                    FilterChip(
+                                        selected = form.prompt.startsWith(tplPrompt.trim()),
+                                        onClick = {
+                                            viewModel.applyTemplate(
+                                                mode = config.first,
+                                                platform = config.second,
+                                                tone = config.third,
+                                                prompt = tplPrompt,
+                                            )
+                                            Toast.makeText(
+                                                context,
+                                                context.getString(R.string.creator_template_applied, name),
+                                                Toast.LENGTH_SHORT,
+                                            ).show()
+                                        },
+                                        label = { Text(name, maxLines = 1) },
+                                        modifier = Modifier.testTag("creator_template_${config.second.name.lowercase()}"),
+                                    )
+                                }
+                            }
                         }
 
                         Row(

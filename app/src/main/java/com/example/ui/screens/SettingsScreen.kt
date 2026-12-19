@@ -18,10 +18,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CloudQueue
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.RateReview
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -54,6 +58,7 @@ import com.example.ui.components.AkBrandLogo
 import com.example.ui.components.AkLogoVariant
 import com.example.ui.components.ForgeCard
 import com.example.ui.components.StatusPill
+import com.example.ui.components.openOfficialTikTok
 import com.example.ui.theme.ForgeAmber
 import com.example.ui.theme.StatusSuccess
 import com.example.ui.theme.StatusSuccessContainer
@@ -62,6 +67,7 @@ import com.example.ui.theme.StatusWarningContainer
 import com.example.ui.theme.StudioBlue
 import com.example.ui.theme.StudioCyan
 import com.example.ui.theme.StudioCyanContainer
+import com.example.ui.theme.StudioViolet
 
 @Composable
 fun SettingsScreen(
@@ -69,6 +75,8 @@ fun SettingsScreen(
     providers: List<ProviderStatus>,
     onLanguageChange: (AppLanguage) -> Unit,
     onSave: (EngineSettings) -> Unit,
+    onOpenUpdates: () -> Unit,
+    onOpenFeedback: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -358,6 +366,67 @@ fun SettingsScreen(
                         dotColor = StudioCyan,
                         containerColor = StudioCyanContainer,
                     )
+                }
+            }
+
+            item {
+                ForgeCard(borderColor = StudioViolet.copy(alpha = 0.35f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = StudioViolet)
+                        Text(
+                            text = stringResource(R.string.community_section_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.community_settings_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = onOpenUpdates,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("settings_updates_button"),
+                        ) {
+                            Text(stringResource(R.string.community_updates_btn), maxLines = 1)
+                        }
+                        Button(
+                            onClick = onOpenFeedback,
+                            colors = ButtonDefaults.buttonColors(containerColor = StudioViolet),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("settings_feedback_button"),
+                        ) {
+                            Icon(Icons.Rounded.RateReview, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.size(6.dp))
+                            Text(stringResource(R.string.community_feedback_btn), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { openOfficialTikTok(context) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("settings_tiktok_button"),
+                    ) {
+                        Icon(Icons.Rounded.Public, contentDescription = null, tint = StudioCyan, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.size(8.dp))
+                        Text(stringResource(R.string.community_tiktok_btn), color = StudioCyan)
+                    }
                 }
             }
         }

@@ -290,4 +290,55 @@
     <string name="feedback_thanks">Thanks for your feedback! Saved on your device.</string>
     <string name="feedback_close_cd">Close feedback dialog</string>
     <string name="feedback_star_cd">Rate %1$d out of 5 stars</string>
+
+    <!-- First-Launch Welcome Screen -->
+    <string name="welcome_title">WELCOME TO AK STUDIO CREATORS!</string>
+    <string name="welcome_thanks">Thank you for being part of this project.</string>
+    <string name="welcome_body_dev">AK STUDIO CREATORS is still in development, and we are working to bring you new AI tools, voices, audio, subtitles, and many more features for content creators.</string>
+    <string name="welcome_body_feedback">If you find any bug, run into an issue, or would like us to add a new feature, leave us a comment on TikTok.</string>
+    <string name="welcome_tiktok_label">Official TikTok: @akstudio.officialx</string>
+    <string name="welcome_body_opinion">Your feedback helps us improve.</string>
+    <string name="welcome_body_patience">Please be patient: we are working to build something better every day. This is just the beginning. New features and updates are coming soon.</string>
+    <string name="welcome_closing">Thank you for supporting AK STUDIO CREATORS!</string>
+    <string name="welcome_enter_button">ENTER AK STUDIO</string>
+    <string name="welcome_kicker_badge">AI CREATOR SUITE · v1.0</string>
+    <string name="welcome_chip_voice">AK VOICE</string>
+    <string name="welcome_chip_scripts">AI Scripts</string>
+    <string name="welcome_chip_subs">SRT / VTT</string>
+    <string name="tiktok_handle_copied">Copied @akstudio.officialx to clipboard</string>
+
+    <!-- Community, Updates & Roadmap -->
+    <string name="community_section_title">Community &amp; Updates</string>
+    <string name="community_updates_btn">What\'s New</string>
+    <string name="community_feedback_btn">Suggestions / Bugs</string>
+    <string name="community_tiktok_btn">TikTok @akstudio.officialx</string>
+    <string name="community_settings_desc">Check updates, share suggestions, report bugs, or reach us on TikTok.</string>
+    <string name="updates_dialog_title">What\'s New · v1.0</string>
+    <string name="updates_dialog_subtitle">Active tools and upcoming creator features</string>
+    <string name="updates_current_label">Available now</string>
+    <string name="updates_item_voice">AK VOICE with Gemini TTS, offline Android TTS, Loquendo presets, and favorite voices</string>
+    <string name="updates_item_volume">Peak-normalized audio with live 0%–150% volume boost slider</string>
+    <string name="updates_item_subtitles">Subtitles AI with live voice recording and SRT/VTT export</string>
+    <string name="updates_item_settings">Persistent settings across language, voice, audio controls, and AI modules</string>
+    <string name="updates_roadmap_label">Coming soon</string>
+    <string name="roadmap_section_title">Coming Soon</string>
+    <string name="roadmap_badge_soon">SOON</string>
+    <string name="roadmap_sfx_title">Sound Effects</string>
+    <string name="roadmap_sfx_desc">Curated transitions, risers &amp; creator SFX library</string>
+    <string name="roadmap_templates_title">Pro Templates</string>
+    <string name="roadmap_templates_desc">Expanded packs for viral hooks, storytelling &amp; ads</string>
+    <string name="roadmap_cloud_title">Cloud Sync</string>
+    <string name="roadmap_cloud_desc">Optional backup for projects, scripts &amp; favorites</string>
+
+    <!-- Creator AI Script Templates -->
+    <string name="creator_templates_label">Script templates</string>
+    <string name="creator_tpl_tiktok_name">TikTok Hook (60s)</string>
+    <string name="creator_tpl_tiktok_prompt">Write a punchy 60-second TikTok script with a 3-second curiosity hook, 3 fast value points, and a strong comment CTA about: </string>
+    <string name="creator_tpl_youtube_name">YouTube Intro</string>
+    <string name="creator_tpl_youtube_prompt">Write an engaging YouTube script with an attention-grabbing opening, story arc, key takeaways, and subscribe CTA about: </string>
+    <string name="creator_tpl_shorts_name">Shorts / Reels</string>
+    <string name="creator_tpl_shorts_prompt">Create a vertical 30-second Shorts/Reels script with fast visual cues and punchy narration about: </string>
+    <string name="creator_tpl_podcast_name">Podcast Narration</string>
+    <string name="creator_tpl_podcast_prompt">Write a warm, conversational podcast voiceover intro with natural pauses about: </string>
+    <string name="creator_template_applied">Template loaded: %1$s</string>
 </resources>
