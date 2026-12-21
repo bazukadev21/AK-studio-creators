@@ -5,6 +5,7 @@ import com.example.data.audio.ForgeAudioPlayer
 import com.example.data.local.ForgeDatabase
 import com.example.data.local.LocalFileStorage
 import com.example.data.local.SettingsDataStore
+import com.example.data.update.AppUpdateManager
 import com.example.data.providers.AndroidMediaExtractorProvider
 import com.example.data.providers.ElevenLabsProxyVoiceProvider
 import com.example.data.providers.GeminiTextAIProvider
@@ -40,6 +41,7 @@ class ForgeAppContainer(context: Context) {
     )
 
     val audioPlayer: ForgeAudioPlayer = ForgeAudioPlayer()
+    val updateManager: AppUpdateManager = AppUpdateManager(appContext)
     private val localTtsProvider = com.example.data.providers.LocalAndroidTtsProvider(appContext)
 
     val engine: ForgeAIEngine = ForgeAIEngine(

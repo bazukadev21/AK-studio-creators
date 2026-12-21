@@ -46,6 +46,10 @@ class SettingsDataStore(private val context: Context) {
         val FEEDBACK_TEXT = stringPreferencesKey("feedback_text")
         val FEEDBACK_TIMESTAMP_MS = longPreferencesKey("feedback_timestamp_ms")
         val HAS_SEEN_WELCOME = booleanPreferencesKey("has_seen_welcome")
+        val UPDATE_MANIFEST_URL = stringPreferencesKey("update_manifest_url")
+        val LAST_UPDATE_CHECK_AT_MS = longPreferencesKey("last_update_check_at_ms")
+        val DISMISSED_UPDATE_VERSION_CODE = intPreferencesKey("dismissed_update_version_code")
+        val DISMISSED_UPDATE_AT_MS = longPreferencesKey("dismissed_update_at_ms")
     }
 
     val settingsFlow: Flow<EngineSettings> = context.forgePrefsDataStore.data.map { prefs ->
@@ -82,6 +86,10 @@ class SettingsDataStore(private val context: Context) {
             feedbackText = prefs[Keys.FEEDBACK_TEXT].orEmpty(),
             feedbackTimestampMs = prefs[Keys.FEEDBACK_TIMESTAMP_MS] ?: 0L,
             hasSeenWelcome = prefs[Keys.HAS_SEEN_WELCOME] ?: false,
+            updateManifestUrl = prefs[Keys.UPDATE_MANIFEST_URL].orEmpty(),
+            lastUpdateCheckAtMs = prefs[Keys.LAST_UPDATE_CHECK_AT_MS] ?: 0L,
+            dismissedUpdateVersionCode = (prefs[Keys.DISMISSED_UPDATE_VERSION_CODE] ?: 0).coerceAtLeast(0),
+            dismissedUpdateAtMs = prefs[Keys.DISMISSED_UPDATE_AT_MS] ?: 0L,
         )
     }
 
@@ -110,6 +118,10 @@ class SettingsDataStore(private val context: Context) {
             prefs[Keys.FEEDBACK_TEXT] = settings.feedbackText.trim()
             prefs[Keys.FEEDBACK_TIMESTAMP_MS] = settings.feedbackTimestampMs
             prefs[Keys.HAS_SEEN_WELCOME] = settings.hasSeenWelcome
+            prefs[Keys.UPDATE_MANIFEST_URL] = settings.updateManifestUrl.trim()
+            prefs[Keys.LAST_UPDATE_CHECK_AT_MS] = settings.lastUpdateCheckAtMs
+            prefs[Keys.DISMISSED_UPDATE_VERSION_CODE] = settings.dismissedUpdateVersionCode.coerceAtLeast(0)
+            prefs[Keys.DISMISSED_UPDATE_AT_MS] = settings.dismissedUpdateAtMs
         }
     }
 }

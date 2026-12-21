@@ -222,6 +222,10 @@ data class EngineSettings(
     val feedbackText: String = "",
     val feedbackTimestampMs: Long = 0L,
     val hasSeenWelcome: Boolean = false,
+    val updateManifestUrl: String = "",
+    val lastUpdateCheckAtMs: Long = 0L,
+    val dismissedUpdateVersionCode: Int = 0,
+    val dismissedUpdateAtMs: Long = 0L,
 ) {
     val isElevenLabsConfigured: Boolean
         get() = elevenLabsProxyUrl.trim().startsWith("https://", ignoreCase = true) &&

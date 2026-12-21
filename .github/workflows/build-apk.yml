@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-debug-apk:
@@ -160,11 +160,41 @@ jobs:
         shell: bash
         run: chmod +x ./gradlew
 
+      - name: Calcular versión automática y URLs de GitHub Releases
+        shell: bash
+        env:
+          CUSTOM_UPDATE_MANIFEST_URL: ${{ secrets.UPDATE_MANIFEST_URL || vars.UPDATE_MANIFEST_URL || '' }}
+        run: |
+          set -euo pipefail
+          VERSION_CODE=$((1 + GITHUB_RUN_NUMBER))
+          VERSION_NAME="1.0.${VERSION_CODE}"
+          TAG_NAME="v${VERSION_NAME}"
+          APK_FILE_NAME="ak-studio-creators-${TAG_NAME}.apk"
+          DEFAULT_MANIFEST_URL="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/update.json"
+          APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG_NAME}/${APK_FILE_NAME}"
+          EFFECTIVE_MANIFEST_URL="${CUSTOM_UPDATE_MANIFEST_URL:-$DEFAULT_MANIFEST_URL}"
+
+          echo "AK_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "AK_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "AK_TAG_NAME=$TAG_NAME" >> "$GITHUB_ENV"
+          echo "AK_APK_FILE_NAME=$APK_FILE_NAME" >> "$GITHUB_ENV"
+          echo "AK_APK_URL=$APK_URL" >> "$GITHUB_ENV"
+          echo "UPDATE_MANIFEST_URL=$EFFECTIVE_MANIFEST_URL" >> "$GITHUB_ENV"
+
+          echo "Versión automática: $VERSION_NAME (versionCode=$VERSION_CODE)"
+          echo "Manifiesto de actualización: $EFFECTIVE_MANIFEST_URL"
+          echo "URL directa del APK: $APK_URL"
+
+          touch .env
+          grep -v '^UPDATE_MANIFEST_URL=' .env > .env.tmp || true
+          mv .env.tmp .env
+          printf 'UPDATE_MANIFEST_URL=%s\n' "${EFFECTIVE_MANIFEST_URL}" >> .env
+
       - name: Compilar APK con Gradle (assembleDebug)
         shell: bash
         run: ./gradlew :app:assembleDebug --stacktrace --no-daemon
 
-      - name: Verificar APK generado
+      - name: Verificar APK generado y preparar Release
         id: verify_apk
         shell: bash
         run: |
@@ -175,18 +205,67 @@ jobs:
             find app/build/outputs -maxdepth 4 -ls || true
             exit 1
           fi
-          APK_SIZE="$(du -h "$APK_PATH" | cut -f1)"
-          APK_SHA256="$(sha256sum "$APK_PATH" | cut -d' ' -f1)"
-          echo "APK generado correctamente: $APK_PATH ($APK_SIZE)"
+
+          rm -rf dist
+          mkdir -p dist
+          RELEASE_APK="dist/${AK_APK_FILE_NAME}"
+          cp "$APK_PATH" "$RELEASE_APK"
+
+          APK_SIZE="$(du -h "$RELEASE_APK" | cut -f1)"
+          APK_SHA256="$(sha256sum "$RELEASE_APK" | cut -d' ' -f1)"
+          COMMIT_MSG="$(git log -1 --pretty=%s 2>/dev/null || echo 'Mejoras y correcciones en AK STUDIO CREATORS')"
+
+          echo "APK_SHA256=$APK_SHA256" >> "$GITHUB_ENV"
+          echo "AK_COMMIT_MSG=$COMMIT_MSG" >> "$GITHUB_ENV"
+
+          APK_SHA256="$APK_SHA256" COMMIT_MSG="$COMMIT_MSG" python3 -c '
+          import json, os
+          msg = os.environ["COMMIT_MSG"].strip() or "Actualización de AK STUDIO CREATORS"
+          mandatory = ("[obligatoria]" in msg.lower()) or ("[mandatory]" in msg.lower())
+          payload = {
+              "versionCode": int(os.environ["AK_VERSION_CODE"]),
+              "versionName": os.environ["AK_VERSION_NAME"],
+              "mandatory": mandatory,
+              "minSupportedVersionCode": 1,
+              "apkUrl": os.environ["AK_APK_URL"],
+              "changelog": msg,
+              "sha256": os.environ["APK_SHA256"],
+          }
+          with open("dist/update.json", "w", encoding="utf-8") as f:
+              json.dump(payload, f, ensure_ascii=False, indent=2)
+          '
+
+          echo "APK generado correctamente: $RELEASE_APK ($APK_SIZE)"
           echo "SHA-256: $APK_SHA256"
+          echo "Contenido de dist/update.json:"
+          cat dist/update.json
           {
-            echo "### AK STUDIO CREATORS — APK Debug generado correctamente"
+            echo "### AK STUDIO CREATORS — Versión ${AK_TAG_NAME} publicada automáticamente"
             echo ""
-            echo "- **Archivo:** \`$APK_PATH\`"
-            echo "- **Tamaño:** $APK_SIZE"
-            echo "- **SHA-256:** \`$APK_SHA256\`"
-            echo "- **Descarga:** En la sección **Artifacts** de esta ejecución → \`AK-STUDIO-CREATORS-debug-apk\`"
+            echo "- **Archivo:** \`${AK_APK_FILE_NAME}\` ($APK_SIZE)"
+            echo "- **SHA-256:** \`${APK_SHA256}\`"
+            echo "- **Descarga directa:** ${AK_APK_URL}"
+            echo "- **Manifiesto OTA:** ${UPDATE_MANIFEST_URL}"
+            echo "- **Artifact:** En la sección **Artifacts** → \`AK-STUDIO-CREATORS-debug-apk\`"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar Release y update.json automáticamente en GitHub Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          RELEASE_APK="dist/${AK_APK_FILE_NAME}"
+          if gh release view "$AK_TAG_NAME" >/dev/null 2>&1; then
+            echo "Actualizando Release existente $AK_TAG_NAME..."
+            gh release upload "$AK_TAG_NAME" "$RELEASE_APK" "dist/update.json" --clobber
+          else
+            echo "Creando Release nuevo $AK_TAG_NAME..."
+            gh release create "$AK_TAG_NAME" "$RELEASE_APK" "dist/update.json" \
+              --title "AK STUDIO CREATORS ${AK_TAG_NAME}" \
+              --notes "${AK_COMMIT_MSG}" \
+              --latest
+          fi
 
       - name: Publicar APK como artefacto descargable
         uses: actions/upload-artifact@v4

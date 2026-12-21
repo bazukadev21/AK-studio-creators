@@ -180,14 +180,14 @@
     <!-- Subtitles AI -->
     <string name="subtitles_title">Subtitles AI</string>
     <string name="subtitles_subtitle">Graba, transcribe y exporta SRT / VTT</string>
-    <string name="subtitles_import_btn">Importar Audio / Video</string>
+    <string name="subtitles_import_btn">Importar Audio</string>
     <string name="subtitles_record_btn">Grabar Voz</string>
-    <string name="subtitles_stop_record">Detener Grabación</string>
+    <string name="subtitles_stop_record">Detener</string>
     <string name="subtitles_recording_live">Grabando en vivo · %1$s</string>
     <string name="subtitles_mic_permission_denied">Se requiere permiso de micrófono para grabar voz y transcribirla.</string>
     <string name="subtitles_recording_saved">Grabación lista para transcribir</string>
     <string name="subtitles_recording_error">No se pudo grabar audio: %1$s</string>
-    <string name="subtitles_import_hint">Importa con el selector de Android (sin permisos amplios) o graba tu voz al instante para convertir voz a texto. Máx. 20 MB.</string>
+    <string name="subtitles_import_hint">Importa con el selector de Android (sin permisos amplios) o graba tu voz al instante. Máx.\u00A020\u00A0MB.</string>
     <string name="subtitles_language_label">Idioma hablado</string>
     <string name="subtitles_extracting">Extrayendo pista de audio localmente…</string>
     <string name="subtitles_transcribing">Generando subtítulos con tiempos…</string>
@@ -196,6 +196,7 @@
     <string name="subtitles_export_srt">Exportar SRT</string>
     <string name="subtitles_export_vtt">Exportar VTT</string>
     <string name="subtitles_copy_transcript">Copiar texto</string>
+    <string name="subtitles_share_transcript">Compartir</string>
     <string name="subtitles_export_txt">Exportar TXT</string>
     <string name="subtitles_send_to_creator">A Creator</string>
     <string name="subtitles_transcript_copied">Transcripción copiada al portapapeles</string>
@@ -208,6 +209,12 @@
     <string name="subtitles_saved">Guardado en Mis Proyectos</string>
     <string name="subtitles_saved_projects">Subtítulos Guardados</string>
     <string name="subtitles_empty_cues">Importa un archivo de audio o video, o graba tu voz para generar subtítulos editables con marcas de tiempo.</string>
+    <string name="subtitles_need_media_hint">Importa un audio/video o graba tu voz para activar la transcripción.</string>
+    <string name="subtitles_unsupported_format">Formato no compatible. Elige un archivo de audio o video.</string>
+    <string name="subtitles_steps_title">Cómo empezar</string>
+    <string name="subtitles_step_1">1. Importa audio/video o graba tu voz</string>
+    <string name="subtitles_step_2">2. Elige el idioma hablado</string>
+    <string name="subtitles_step_3">3. Transcribe, edita y exporta SRT/VTT</string>
     <string name="subtitles_preview_tab">Editor</string>
     <string name="subtitles_raw_tab">SRT / VTT</string>
 
@@ -305,6 +312,9 @@
     <string name="welcome_chip_voice">AK VOICE</string>
     <string name="welcome_chip_scripts">Guiones IA</string>
     <string name="welcome_chip_subs">Subtítulos</string>
+    <string name="welcome_minimal_title">BIENVENIDO</string>
+    <string name="welcome_minimal_subtitle">Tu estudio creativo con IA sigue evolucionando.\nVoces, guiones y subtítulos en un solo lugar.</string>
+    <string name="welcome_minimal_note">¿Ideas o algún error? Escríbenos en TikTok</string>
     <string name="tiktok_handle_copied">@akstudio.officialx copiado al portapapeles</string>
 
     <!-- Community, Updates & Roadmap -->
@@ -341,4 +351,49 @@
     <string name="creator_tpl_podcast_name">Narración Podcast</string>
     <string name="creator_tpl_podcast_prompt">Escribe una introducción cálida y conversacional para podcast con pausas naturales sobre: </string>
     <string name="creator_template_applied">Plantilla cargada: %1$s</string>
+
+    <!-- In-App Update System -->
+    <string name="settings_updates_title">Actualizaciones</string>
+    <string name="settings_updates_desc">Versión instalada: v%1$s (build %2$d). Al actualizar se conservan todos tus guiones, audios, voces y configuraciones.</string>
+    <string name="settings_updates_url_label">URL de manifiesto (update.json)</string>
+    <string name="settings_updates_url_hint">https://raw.githubusercontent.com/usuario/repo/main/update.json</string>
+    <string name="settings_updates_save_url">Guardar URL</string>
+    <string name="settings_updates_check_btn">Buscar</string>
+    <string name="settings_updates_view_available">Ver actualización v%1$s</string>
+    <string name="settings_update_url_saved">URL de actualización guardada</string>
+    <string name="update_current_version_pill">v%1$s · #%2$d</string>
+    <string name="update_status_checking">Buscando…</string>
+    <string name="update_status_up_to_date">Al día</string>
+    <string name="update_status_available">v%1$s lista</string>
+    <string name="update_status_not_configured">Sin URL</string>
+    <string name="update_status_error">Error</string>
+    <string name="update_dialog_title_optional">Nueva versión disponible</string>
+    <string name="update_dialog_title_required">Actualización requerida</string>
+    <string name="update_badge_optional">Recomendada</string>
+    <string name="update_badge_required">Requerida</string>
+    <string name="update_dialog_whats_new">Qué incluye esta versión</string>
+    <string name="update_dialog_keeps_data">Tus proyectos, audios, favoritos y configuraciones se conservan automáticamente.</string>
+    <string name="update_downloading">Descargando actualización…</string>
+    <string name="update_ready_to_install">La versión %1$s se descargó y verificó. Toca Instalar para finalizar.</string>
+    <string name="update_permission_required">Android pide permiso una sola vez para que esta app pueda instalar actualizaciones. Actívalo y regresa para tocar Instalar.</string>
+    <string name="update_action_now">Actualizar ahora</string>
+    <string name="update_action_later">Más tarde</string>
+    <string name="update_action_install">Instalar ahora</string>
+    <string name="update_action_allow_install">Permitir e instalar</string>
+    <string name="update_action_retry">Reintentar</string>
+    <string name="update_action_open_browser">Abrir en navegador</string>
+    <string name="update_toast_up_to_date">Ya tienes la última versión instalada</string>
+    <string name="update_toast_not_configured">Agrega primero tu URL HTTPS de update.json en Ajustes</string>
+    <string name="update_toast_available">Nueva versión v%1$s disponible</string>
+    <string name="update_err_invalid_url">Ingresa una URL HTTPS válida.</string>
+    <string name="update_err_network">No se pudo conectar. Revisa tu internet e inténtalo de nuevo.</string>
+    <string name="update_err_server">El servidor de actualizaciones no respondió correctamente.</string>
+    <string name="update_err_manifest">El archivo update.json es inválido o está incompleto.</string>
+    <string name="update_err_not_direct_apk">Este enlace abre una página web y no un APK directo. Ábrelo en el navegador para descargarlo.</string>
+    <string name="update_err_integrity">Falló la verificación del archivo (SHA-256). Inténtalo más tarde.</string>
+    <string name="update_err_package">El APK descargado no corresponde a AK studio creators.</string>
+    <string name="update_err_corrupt">El archivo descargado está incompleto o dañado.</string>
+    <string name="update_err_download">No se pudo completar la descarga.</string>
+    <string name="update_err_cancelled">Descarga cancelada.</string>
+    <string name="update_err_installer_launch">No se pudo abrir el instalador de Android en este dispositivo.</string>
 </resources>

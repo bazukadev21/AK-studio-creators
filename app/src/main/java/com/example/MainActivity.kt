@@ -53,6 +53,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -68,10 +69,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import java.util.Locale
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -83,10 +89,14 @@ import com.example.core.ForgeAppContainer
 import com.example.core.configureAppCheck
 import com.example.domain.engine.EngineState
 import com.example.domain.model.AppLanguage
+import com.example.domain.model.UpdateCheckStatus
+import com.example.domain.model.UpdateDownloadState
 import com.example.ui.components.AkBrandLogo
 import com.example.ui.components.AkFeedbackDialog
 import com.example.ui.components.AkLogoVariant
+import com.example.ui.components.AkUpdateDialog
 import com.example.ui.components.AkUpdatesDialog
+import com.example.ui.components.updateErrorMessageRes
 import com.example.ui.screens.AkWelcomeScreen
 import com.example.ui.screens.CreatorAiScreen
 import com.example.ui.screens.LibraryScreen
@@ -167,7 +177,7 @@ private fun ForgeCreativeApp(container: ForgeAppContainer) {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T = when {
                 modelClass.isAssignableFrom(StudioViewModel::class.java) ->
-                    StudioViewModel(container.engine, container.repository) as T
+                    StudioViewModel(container.engine, container.repository, container.updateManager) as T
                 modelClass.isAssignableFrom(CreatorViewModel::class.java) ->
                     CreatorViewModel(container.engine, container.repository) as T
                 modelClass.isAssignableFrom(VoiceViewModel::class.java) ->
@@ -188,10 +198,22 @@ private fun ForgeCreativeApp(container: ForgeAppContainer) {
     val audioViewModel: AudioStudioViewModel = viewModel(factory = factory)
 
     val studioState by studioViewModel.uiState.collectAsStateWithLifecycle()
+    val updateState by studioViewModel.updateUiState.collectAsStateWithLifecycle()
     val creatorEngineState by creatorViewModel.engineState.collectAsStateWithLifecycle()
     val voiceEngineState by voiceViewModel.engineState.collectAsStateWithLifecycle()
     val subtitlesEngineState by subtitlesViewModel.engineState.collectAsStateWithLifecycle()
     val appLanguage = studioState.settings.appLanguage
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                studioViewModel.refreshInstallPermissionState()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     var showFeedbackDialog by remember { mutableStateOf(false) }
     var feedbackOpenedManually by remember { mutableStateOf(false) }
@@ -265,6 +287,34 @@ private fun ForgeCreativeApp(container: ForgeAppContainer) {
             else -> 2
         }
 
+        LaunchedEffect(startupPhase) {
+            if (startupPhase == 2) {
+                studioViewModel.maybeAutoCheckForUpdates(studioState.settings)
+            }
+        }
+
+        val localizedToastContext = LocalContext.current
+        LaunchedEffect(updateState.lastManualFeedbackTick) {
+            if (updateState.lastManualFeedbackTick == 0) return@LaunchedEffect
+            val message = when (updateState.status) {
+                UpdateCheckStatus.UP_TO_DATE -> localizedToastContext.getString(R.string.update_toast_up_to_date)
+                UpdateCheckStatus.NOT_CONFIGURED -> localizedToastContext.getString(R.string.update_toast_not_configured)
+                UpdateCheckStatus.AVAILABLE -> localizedToastContext.getString(
+                    R.string.update_toast_available,
+                    updateState.availableUpdate?.versionName.orEmpty(),
+                )
+                UpdateCheckStatus.ERROR -> {
+                    val err = updateState.lastManualFeedbackError
+                    if (err != null) localizedToastContext.getString(updateErrorMessageRes(err))
+                    else localizedToastContext.getString(R.string.update_err_network)
+                }
+                else -> null
+            }
+            if (!message.isNullOrBlank()) {
+                Toast.makeText(localizedToastContext, message, Toast.LENGTH_SHORT).show()
+            }
+        }
+
         Crossfade(
             targetState = startupPhase,
             animationSpec = tween(durationMillis = 320),
@@ -318,7 +368,16 @@ private fun ForgeCreativeApp(container: ForgeAppContainer) {
                                             contentDescription = stringResource(dest.labelRes),
                                         )
                                     },
-                                    label = { Text(stringResource(dest.labelRes), maxLines = 1) },
+                                    label = {
+                                        Text(
+                                            text = stringResource(dest.labelRes),
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
+                                            fontSize = 10.sp,
+                                            letterSpacing = 0.sp,
+                                        )
+                                    },
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = Color.White,
                                         selectedTextColor = Color(0xFFD8B4FE),
@@ -468,6 +527,10 @@ private fun ForgeCreativeApp(container: ForgeAppContainer) {
                             providers = studioState.providers,
                             onLanguageChange = { lang -> studioViewModel.updateLanguage(lang) },
                             onSave = { settings -> studioViewModel.saveSettings(settings) },
+                            updateState = updateState,
+                            onSaveUpdateManifestUrl = { url -> studioViewModel.saveUpdateManifestUrl(url) },
+                            onCheckForUpdates = { url -> studioViewModel.checkForUpdatesManually(url) },
+                            onShowAvailableUpdate = { studioViewModel.showAvailableUpdateDialog() },
                             onOpenUpdates = { showUpdatesDialog = true },
                             onOpenFeedback = {
                                 feedbackOpenedManually = true
@@ -509,6 +572,55 @@ private fun ForgeCreativeApp(container: ForgeAppContainer) {
                         studioViewModel.dismissFeedbackPrompt()
                     }
                 },
+            )
+        }
+
+        val availableUpdate = updateState.availableUpdate
+        if (updateState.showDialog && availableUpdate != null) {
+            val localizedContext = LocalContext.current
+            AkUpdateDialog(
+                updateInfo = availableUpdate,
+                downloadState = updateState.downloadState,
+                onDownload = {
+                    studioViewModel.startUpdateDownload { apkPath ->
+                        val launched = container.updateManager.launchApkInstaller(localizedContext, apkPath)
+                        if (!launched) {
+                            Toast.makeText(
+                                localizedContext,
+                                localizedContext.getString(R.string.update_err_installer_launch),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    }
+                },
+                onCancelDownload = { studioViewModel.cancelUpdateDownload() },
+                onInstallNow = {
+                    val ready = updateState.downloadState as? UpdateDownloadState.ReadyToInstall
+                    if (ready != null) {
+                        val launched = container.updateManager.launchApkInstaller(localizedContext, ready.apkFilePath)
+                        if (!launched) {
+                            Toast.makeText(
+                                localizedContext,
+                                localizedContext.getString(R.string.update_err_installer_launch),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    }
+                },
+                onRequestPermission = {
+                    container.updateManager.openInstallPermissionSettings(localizedContext)
+                },
+                onOpenInBrowser = { url ->
+                    val opened = container.updateManager.openDownloadInBrowser(localizedContext, url)
+                    if (!opened) {
+                        Toast.makeText(
+                            localizedContext,
+                            localizedContext.getString(R.string.update_err_invalid_url),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                },
+                onDismiss = { studioViewModel.dismissUpdateDialog() },
             )
         }
                 }

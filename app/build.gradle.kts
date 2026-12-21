@@ -16,8 +16,26 @@ android {
     applicationId = "com.aistudio.forgecreative.qrmtxk"
     minSdk = 24
     targetSdk = 37
-    versionCode = 1
-    versionName = "1.0"
+    val envVersionCode = System.getenv("AK_VERSION_CODE")?.trim()?.toIntOrNull()?.takeIf { it > 0 } ?: 1
+    val envVersionName = System.getenv("AK_VERSION_NAME")?.trim()?.takeIf { it.isNotEmpty() } ?: "1.0"
+    versionCode = envVersionCode
+    versionName = envVersionName
+
+    val envUpdateUrl = System.getenv("UPDATE_MANIFEST_URL")?.trim().orEmpty().ifEmpty {
+      val envFile = rootProject.file(".env")
+      if (envFile.exists()) {
+        envFile.readLines()
+          .firstOrNull { it.trim().startsWith("UPDATE_MANIFEST_URL=") }
+          ?.substringAfter("=")
+          ?.trim()
+          ?.trim('"')
+          .orEmpty()
+      } else {
+        ""
+      }
+    }
+    val escapedUpdateUrl = envUpdateUrl.replace("\\", "\\\\").replace("\"", "\\\"")
+    buildConfigField("String", "UPDATE_MANIFEST_URL", "\"$escapedUpdateUrl\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -76,6 +94,7 @@ secrets {
   propertiesFileName = ".env"
   defaultPropertiesFileName = ".env.example"
   ignoreList.add("FIREBASE_APPCHECK_DEBUG_TOKEN")
+  ignoreList.add("UPDATE_MANIFEST_URL")
 }
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }

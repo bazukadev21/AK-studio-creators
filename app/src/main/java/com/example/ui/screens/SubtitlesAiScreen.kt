@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -41,6 +42,7 @@ import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material3.Button
@@ -85,7 +87,6 @@ import com.example.domain.util.SubtitleFormatter
 import com.example.ui.components.AkProcessingBanner
 import com.example.ui.components.AnimatedWaveformBars
 import com.example.ui.components.CapsuleTabItem
-import com.example.ui.components.EmptyStudioState
 import com.example.ui.components.ForgeCard
 import com.example.ui.components.ForgeErrorBanner
 import com.example.ui.components.GlowCapsuleTabBar
@@ -194,6 +195,11 @@ fun SubtitlesAiScreen(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) {
+            val mime = context.contentResolver.getType(uri).orEmpty()
+            if (mime.isNotBlank() && !mime.startsWith("audio/") && !mime.startsWith("video/")) {
+                Toast.makeText(context, R.string.subtitles_unsupported_format, Toast.LENGTH_LONG).show()
+                return@rememberLauncherForActivityResult
+            }
             val name = fileStorage.queryDisplayName(uri)
             viewModel.selectMediaUri(uri.toString(), name)
         }
@@ -282,16 +288,18 @@ fun SubtitlesAiScreen(
                             OutlinedButton(
                                 onClick = { mediaPicker.launch(arrayOf("audio/*", "video/*")) },
                                 enabled = !isRecording && !isRunning,
+                                contentPadding = PaddingValues(horizontal = 10.dp),
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(48.dp)
                                     .testTag("subtitles_import_button"),
                             ) {
-                                Icon(Icons.Rounded.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.size(6.dp))
+                                Icon(Icons.Rounded.FileOpen, contentDescription = null, modifier = Modifier.size(17.dp))
+                                Spacer(Modifier.size(5.dp))
                                 Text(
                                     text = stringResource(R.string.subtitles_import_btn),
                                     maxLines = 1,
+                                    softWrap = false,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
@@ -313,6 +321,7 @@ fun SubtitlesAiScreen(
                                     }
                                 },
                                 enabled = !isRunning,
+                                contentPadding = PaddingValues(horizontal = 10.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (isRecording) StatusError else StudioTurquoise.copy(alpha = 0.20f),
                                     contentColor = if (isRecording) Color.White else StudioTurquoise,
@@ -329,14 +338,15 @@ fun SubtitlesAiScreen(
                                 Icon(
                                     imageVector = if (isRecording) Icons.Rounded.Stop else Icons.Rounded.Mic,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(17.dp),
                                 )
-                                Spacer(Modifier.size(6.dp))
+                                Spacer(Modifier.size(5.dp))
                                 Text(
                                     text = stringResource(
                                         if (isRecording) R.string.subtitles_stop_record else R.string.subtitles_record_btn,
                                     ),
                                     maxLines = 1,
+                                    softWrap = false,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
@@ -405,6 +415,9 @@ fun SubtitlesAiScreen(
                         }
 
                         Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -412,12 +425,20 @@ fun SubtitlesAiScreen(
                                 text = stringResource(R.string.subtitles_language_label),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false,
                             )
                             OutputLanguage.entries.forEach { lang ->
                                 FilterChip(
                                     selected = uiState.language == lang,
                                     onClick = { viewModel.setLanguage(lang) },
-                                    label = { Text(stringResource(languageLabelRes(lang))) },
+                                    label = {
+                                        Text(
+                                            text = stringResource(languageLabelRes(lang)),
+                                            maxLines = 1,
+                                            softWrap = false,
+                                        )
+                                    },
                                 )
                             }
                         }
@@ -455,6 +476,14 @@ fun SubtitlesAiScreen(
                                 Text(stringResource(R.string.subtitles_transcribe_btn))
                             }
                         }
+                        if (!isRunning && uiState.selectedDisplayName.isBlank()) {
+                            Text(
+                                text = stringResource(R.string.subtitles_need_media_hint),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.testTag("subtitles_need_media_hint"),
+                            )
+                        }
                     }
                 }
             }
@@ -483,14 +512,27 @@ fun SubtitlesAiScreen(
             if (uiState.cues.isEmpty()) {
                 item {
                     ForgeCard {
-                        EmptyStudioState(
-                            icon = {
-                                Icon(Icons.Rounded.Subtitles, contentDescription = null, tint = StudioTurquoise, modifier = Modifier.size(24.dp))
-                            },
-                            title = stringResource(R.string.subtitles_title),
-                            subtitle = stringResource(R.string.subtitles_empty_cues),
-                            accentColor = StudioTurquoise,
-                        )
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.subtitles_steps_title),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = StudioTurquoise,
+                            )
+                            listOf(
+                                R.string.subtitles_step_1,
+                                R.string.subtitles_step_2,
+                                R.string.subtitles_step_3,
+                            ).forEach { stepRes ->
+                                Text(
+                                    text = stringResource(stepRes),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f),
+                                )
+                            }
+                        }
                     }
                 }
             } else {
@@ -533,6 +575,26 @@ fun SubtitlesAiScreen(
                             Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.size(4.dp))
                             Text(stringResource(R.string.subtitles_copy_transcript))
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, plainTranscript)
+                                }
+                                runCatching {
+                                    context.startActivity(
+                                        Intent.createChooser(shareIntent, context.getString(R.string.subtitles_share_transcript)),
+                                    )
+                                }.onFailure {
+                                    Toast.makeText(context, R.string.no_export_app, Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            modifier = Modifier.testTag("subtitles_share_transcript_button"),
+                        ) {
+                            Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.size(4.dp))
+                            Text(stringResource(R.string.subtitles_share_transcript))
                         }
                         OutlinedButton(
                             onClick = {
