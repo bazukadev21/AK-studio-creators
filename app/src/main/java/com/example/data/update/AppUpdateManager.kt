@@ -90,10 +90,12 @@ class AppUpdateManager(
             return@withContext UpdateCheckResult.Failed(UpdateErrorReason.INVALID_URL)
         }
 
+        val freshUrl = AppUpdateLogic.appendCacheBuster(trimmed, System.currentTimeMillis())
         val request = Request.Builder()
-            .url(trimmed)
+            .url(freshUrl)
             .header("Accept", "application/json")
-            .header("Cache-Control", "no-cache")
+            .header("Cache-Control", "no-cache, no-store")
+            .header("Pragma", "no-cache")
             .build()
 
         try {

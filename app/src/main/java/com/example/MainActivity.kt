@@ -11,6 +11,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -59,6 +61,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
@@ -106,6 +109,7 @@ import com.example.ui.screens.SubtitlesAiScreen
 import com.example.ui.screens.VoiceAiScreen
 import com.example.ui.theme.ForgeCreativeTheme
 import com.example.ui.theme.GraphiteSurface
+import com.example.ui.theme.LocalAntiLagMode
 import com.example.ui.theme.ObsidianBackground
 import com.example.ui.theme.StudioViolet
 import com.example.ui.viewmodel.AudioStudioViewModel
@@ -204,11 +208,16 @@ private fun ForgeCreativeApp(container: ForgeAppContainer) {
     val subtitlesEngineState by subtitlesViewModel.engineState.collectAsStateWithLifecycle()
     val appLanguage = studioState.settings.appLanguage
 
+    val latestStudioState by rememberUpdatedState(studioState)
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 studioViewModel.refreshInstallPermissionState()
+                val current = latestStudioState
+                if (current.isSettingsLoaded && current.settings.hasSeenWelcome) {
+                    studioViewModel.maybeAutoCheckForUpdates(current.settings, forceLaunchCheck = false)
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -276,10 +285,13 @@ private fun ForgeCreativeApp(container: ForgeAppContainer) {
         }
     }
 
+    val antiLagMode = studioState.settings.antiLagMode
+
     CompositionLocalProvider(
         LocalContext provides localizedBundle.first,
         LocalConfiguration provides localizedBundle.second,
         LocalResources provides localizedBundle.third,
+        LocalAntiLagMode provides antiLagMode,
     ) {
         val startupPhase = when {
             !studioState.isSettingsLoaded -> 0
@@ -289,7 +301,7 @@ private fun ForgeCreativeApp(container: ForgeAppContainer) {
 
         LaunchedEffect(startupPhase) {
             if (startupPhase == 2) {
-                studioViewModel.maybeAutoCheckForUpdates(studioState.settings)
+                studioViewModel.maybeAutoCheckForUpdates(studioState.settings, forceLaunchCheck = true)
             }
         }
 
@@ -317,7 +329,7 @@ private fun ForgeCreativeApp(container: ForgeAppContainer) {
 
         Crossfade(
             targetState = startupPhase,
-            animationSpec = tween(durationMillis = 320),
+            animationSpec = tween(durationMillis = if (antiLagMode) 0 else 320),
             label = "app_startup_crossfade",
         ) { phase ->
             when (phase) {
@@ -431,16 +443,20 @@ private fun ForgeCreativeApp(container: ForgeAppContainer) {
                     startDestination = ForgeRoutes.STUDIO,
                     modifier = Modifier.weight(1f),
                     enterTransition = {
-                        fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 16 }
+                        if (antiLagMode) EnterTransition.None
+                        else fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 16 }
                     },
                     exitTransition = {
-                        fadeOut(tween(180))
+                        if (antiLagMode) ExitTransition.None
+                        else fadeOut(tween(180))
                     },
                     popEnterTransition = {
-                        fadeIn(tween(220)) + slideInHorizontally(tween(220)) { -it / 16 }
+                        if (antiLagMode) EnterTransition.None
+                        else fadeIn(tween(220)) + slideInHorizontally(tween(220)) { -it / 16 }
                     },
                     popExitTransition = {
-                        fadeOut(tween(180)) + slideOutHorizontally(tween(180)) { it / 16 }
+                        if (antiLagMode) ExitTransition.None
+                        else fadeOut(tween(180)) + slideOutHorizontally(tween(180)) { it / 16 }
                     },
                 ) {
                     composable(ForgeRoutes.STUDIO) {
@@ -524,8 +540,12 @@ private fun ForgeCreativeApp(container: ForgeAppContainer) {
                     composable(ForgeRoutes.SETTINGS) {
                         SettingsScreen(
                             currentSettings = studioState.settings,
-                            providers = studioState.providers,
                             onLanguageChange = { lang -> studioViewModel.updateLanguage(lang) },
+                            onAntiLagChange = { enabled -> studioViewModel.updateAntiLagMode(enabled) },
+                            onReplayWelcome = {
+                                navController.popBackStack()
+                                studioViewModel.replayWelcome()
+                            },
                             onSave = { settings -> studioViewModel.saveSettings(settings) },
                             updateState = updateState,
                             onSaveUpdateManifestUrl = { url -> studioViewModel.saveUpdateManifestUrl(url) },

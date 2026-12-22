@@ -396,4 +396,21 @@
     <string name="update_err_download">No se pudo completar la descarga.</string>
     <string name="update_err_cancelled">Descarga cancelada.</string>
     <string name="update_err_installer_launch">No se pudo abrir el instalador de Android en este dispositivo.</string>
+
+    <!-- Anti-Lag, Utilities & Official Website -->
+    <string name="settings_antilag_title">Modo Anti-Lag</string>
+    <string name="settings_antilag_desc">Ideal para móviles de gama baja. Desactiva animaciones, brillos y transiciones pesadas para ir más fluido y ahorrar batería.</string>
+    <string name="settings_antilag_on">ACTIVO</string>
+    <string name="settings_antilag_off">NORMAL</string>
+    <string name="settings_antilag_enabled_toast">Modo Anti-Lag activado</string>
+    <string name="settings_antilag_disabled_toast">Animaciones normales restauradas</string>
+    <string name="settings_utilities_title">Almacenamiento y utilidades</string>
+    <string name="settings_cache_desc">Archivos temporales: %1$s. Tus audios, guiones y subtítulos guardados nunca se borran.</string>
+    <string name="settings_clear_cache_btn">Limpiar caché temporal</string>
+    <string name="settings_cache_cleared_toast">Caché limpia (%1$s liberados)</string>
+    <string name="settings_replay_welcome_btn">Ver bienvenida otra vez</string>
+    <string name="settings_official_website_btn">Sitio web oficial</string>
+    <string name="website_url_copied">Enlace del sitio web copiado al portapapeles</string>
+    <string name="settings_advanced_title">Opciones avanzadas</string>
+    <string name="settings_advanced_desc">Proxy opcional y URL de actualización</string>
 </resources>

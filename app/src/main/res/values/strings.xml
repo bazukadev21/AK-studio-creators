@@ -396,4 +396,21 @@
     <string name="update_err_download">The download could not be completed.</string>
     <string name="update_err_cancelled">Download cancelled.</string>
     <string name="update_err_installer_launch">Could not open the Android installer on this device.</string>
+
+    <!-- Anti-Lag, Utilities & Official Website -->
+    <string name="settings_antilag_title">Anti-Lag Mode</string>
+    <string name="settings_antilag_desc">Recommended for low-end phones. Disables heavy animations, glows, and transitions for smoother speed and lower battery use.</string>
+    <string name="settings_antilag_on">ON</string>
+    <string name="settings_antilag_off">OFF</string>
+    <string name="settings_antilag_enabled_toast">Anti-Lag enabled</string>
+    <string name="settings_antilag_disabled_toast">Normal animations restored</string>
+    <string name="settings_utilities_title">Storage &amp; Tools</string>
+    <string name="settings_cache_desc">Temporary files: %1$s. Your saved audios, scripts, and subtitles are never deleted.</string>
+    <string name="settings_clear_cache_btn">Clear temporary cache</string>
+    <string name="settings_cache_cleared_toast">Cache cleared (%1$s freed)</string>
+    <string name="settings_replay_welcome_btn">Show welcome screen again</string>
+    <string name="settings_official_website_btn">Official Website</string>
+    <string name="website_url_copied">Website link copied to clipboard</string>
+    <string name="settings_advanced_title">Advanced options</string>
+    <string name="settings_advanced_desc">Optional proxy &amp; custom update URL</string>
 </resources>

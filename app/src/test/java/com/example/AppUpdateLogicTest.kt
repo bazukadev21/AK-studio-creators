@@ -124,4 +124,16 @@ class AppUpdateLogicTest {
         assertFalse(AppUpdateLogic.isValidSha256Hex("a".repeat(63)))
         assertFalse(AppUpdateLogic.isValidSha256Hex("g".repeat(64)))
     }
+
+    @Test
+    fun appendCacheBuster_handlesQueryParams() {
+        assertEquals(
+            "https://example.com/update.json?_t=12345",
+            AppUpdateLogic.appendCacheBuster("https://example.com/update.json", 12345L),
+        )
+        assertEquals(
+            "https://example.com/update.json?ref=main&_t=67890",
+            AppUpdateLogic.appendCacheBuster("https://example.com/update.json?ref=main", 67890L),
+        )
+    }
 }

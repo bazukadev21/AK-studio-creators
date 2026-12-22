@@ -105,6 +105,17 @@ class StudioViewModel(
         saveSettings(current.copy(hasSeenWelcome = true))
     }
 
+    fun replayWelcome() {
+        val current = uiState.value.settings
+        saveSettings(current.copy(hasSeenWelcome = false))
+    }
+
+    fun updateAntiLagMode(enabled: Boolean) {
+        val current = uiState.value.settings
+        if (current.antiLagMode == enabled) return
+        saveSettings(current.copy(antiLagMode = enabled))
+    }
+
     fun saveUpdateManifestUrl(url: String) {
         val cleaned = url.trim()
         val current = uiState.value.settings
@@ -118,18 +129,25 @@ class StudioViewModel(
         )
     }
 
-    fun maybeAutoCheckForUpdates(settings: EngineSettings) {
-        if (hasAttemptedAutoCheckThisSession) return
-        hasAttemptedAutoCheckThisSession = true
+    fun maybeAutoCheckForUpdates(settings: EngineSettings, forceLaunchCheck: Boolean = false) {
+        val currentState = _updateUiState.value
+        if (currentState.status == UpdateCheckStatus.CHECKING) return
+        if (currentState.downloadState is UpdateDownloadState.Downloading) return
+        if (currentState.showDialog) return
+
         val effectiveUrl = effectiveUpdateManifestUrl(settings)
         if (effectiveUrl.isBlank()) {
             _updateUiState.update { it.copy(status = UpdateCheckStatus.NOT_CONFIGURED) }
             return
         }
-        val now = System.currentTimeMillis()
-        if (!AppUpdateLogic.shouldRunAutoCheck(settings.lastUpdateCheckAtMs, now, effectiveUrl)) {
-            return
+        val shouldCheck = if (forceLaunchCheck && !hasAttemptedAutoCheckThisSession) {
+            AppUpdateLogic.isValidHttpsUrl(effectiveUrl)
+        } else {
+            val now = System.currentTimeMillis()
+            AppUpdateLogic.shouldRunAutoCheck(settings.lastUpdateCheckAtMs, now, effectiveUrl)
         }
+        if (!shouldCheck) return
+        hasAttemptedAutoCheckThisSession = true
         runUpdateCheck(manifestUrl = effectiveUrl, manualCheck = false)
     }
 

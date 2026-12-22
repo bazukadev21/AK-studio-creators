@@ -1,9 +1,12 @@
 package com.example.ui.screens
 
+import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,14 +26,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.CloudQueue
+import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.RateReview
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Save
-import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -46,11 +55,16 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,13 +82,18 @@ import com.example.domain.model.AppLanguage
 import com.example.domain.model.AppUpdateUiState
 import com.example.domain.model.EngineSettings
 import com.example.domain.model.ProviderId
-import com.example.domain.model.ProviderStatus
 import com.example.domain.model.UpdateCheckStatus
 import com.example.ui.components.AkBrandLogo
 import com.example.ui.components.AkLogoVariant
 import com.example.ui.components.StatusPill
 import com.example.ui.components.openOfficialTikTok
+import com.example.ui.components.openOfficialWebsite
 import com.example.ui.components.updateErrorMessageRes
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.Locale
 
 // Premium iPhone / iOS dark-mode OLED black & space-gray palette scoped cleanly to Settings
 private val IosOledBlack = Color(0xFF000000)
@@ -94,8 +113,9 @@ private val IosAccentBlueBg = Color(0xFF0E233C)
 @Composable
 fun SettingsScreen(
     currentSettings: EngineSettings,
-    providers: List<ProviderStatus>,
     onLanguageChange: (AppLanguage) -> Unit,
+    onAntiLagChange: (Boolean) -> Unit,
+    onReplayWelcome: () -> Unit,
     onSave: (EngineSettings) -> Unit,
     updateState: AppUpdateUiState,
     onSaveUpdateManifestUrl: (String) -> Unit,
@@ -109,10 +129,19 @@ fun SettingsScreen(
     BackHandler(onBack = onBack)
 
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
     var defaultProvider by remember(currentSettings.defaultVoiceProviderId) { mutableStateOf(currentSettings.defaultVoiceProviderId) }
     var proxyUrl by remember(currentSettings.elevenLabsProxyUrl) { mutableStateOf(currentSettings.elevenLabsProxyUrl) }
     var voiceId by remember(currentSettings.elevenLabsVoiceId) { mutableStateOf(currentSettings.elevenLabsVoiceId) }
     var updateManifestUrl by remember(currentSettings.updateManifestUrl) { mutableStateOf(currentSettings.updateManifestUrl) }
+    var showAdvanced by remember { mutableStateOf(false) }
+    var tempCacheBytes by remember { mutableLongStateOf(0L) }
+    var isClearingCache by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        tempCacheBytes = withContext(Dispatchers.IO) { computeTempCacheBytes(context) }
+    }
 
     Box(
         modifier = modifier
@@ -129,7 +158,7 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .widthIn(max = 760.dp),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             // Minimalist iOS-style navigation header
             item {
@@ -172,7 +201,7 @@ fun SettingsScreen(
                 }
             }
 
-            // Language switcher (instant English / Spanish / System)
+            // 1. Language switcher
             item {
                 IosSettingsCard {
                     Row(
@@ -221,101 +250,114 @@ fun SettingsScreen(
                 }
             }
 
-            // Active AI Providers (grouped iOS list look)
+            // 2. Anti-Lag / Lightweight Mode for low-end devices
             item {
                 IosSettingsCard {
-                    Text(
-                        text = stringResource(R.string.settings_providers_section),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = IosTextPrimary,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        providers.forEachIndexed { index, status ->
-                            val descRes = when (status.id) {
-                                ProviderId.GEMINI_TEXT -> R.string.provider_gemini_desc
-                                ProviderId.LOCAL_ANDROID_TTS -> R.string.provider_local_tts_desc
-                                ProviderId.GEMINI_TTS -> R.string.provider_tts_desc
-                                ProviderId.ELEVENLABS_PROXY -> R.string.provider_elevenlabs_desc
-                                ProviderId.MEDIA_EXTRACTOR_GEMINI -> R.string.provider_transcription_desc
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 10.dp),
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (currentSettings.antiLagMode) IosAccentGreenBg else IosControlGray,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (currentSettings.antiLagMode) IosAccentGreen.copy(alpha = 0.45f) else IosHairline,
+                                ),
+                                modifier = Modifier.size(38.dp),
                             ) {
-                                Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                                    Text(
-                                        text = status.name,
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = IosTextPrimary,
-                                    )
-                                    Text(
-                                        text = stringResource(descRes),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = IosTextSecondary,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Speed,
+                                        contentDescription = null,
+                                        tint = if (currentSettings.antiLagMode) IosAccentGreen else IosTextSecondary,
+                                        modifier = Modifier.size(20.dp),
                                     )
                                 }
-                                StatusPill(
-                                    label = stringResource(
-                                        if (status.isConfigured) R.string.provider_ready else R.string.provider_not_configured,
-                                    ),
-                                    dotColor = if (status.isConfigured) IosAccentGreen else IosAccentAmber,
-                                    containerColor = if (status.isConfigured) IosAccentGreenBg else IosAccentAmberBg,
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.settings_antilag_title),
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        color = IosTextPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    StatusPill(
+                                        label = stringResource(
+                                            if (currentSettings.antiLagMode) R.string.settings_antilag_on
+                                            else R.string.settings_antilag_off,
+                                        ),
+                                        dotColor = if (currentSettings.antiLagMode) IosAccentGreen else IosTextSecondary,
+                                        containerColor = if (currentSettings.antiLagMode) IosAccentGreenBg else IosControlGray,
+                                    )
+                                }
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = stringResource(R.string.settings_antilag_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = IosTextSecondary,
                                 )
                             }
-                            if (index < providers.lastIndex) {
-                                HorizontalDivider(thickness = 0.8.dp, color = IosHairline)
-                            }
                         }
+                        Switch(
+                            checked = currentSettings.antiLagMode,
+                            onCheckedChange = { enabled ->
+                                onAntiLagChange(enabled)
+                                Toast.makeText(
+                                    context,
+                                    if (enabled) R.string.settings_antilag_enabled_toast
+                                    else R.string.settings_antilag_disabled_toast,
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = IosAccentGreen,
+                                uncheckedThumbColor = IosTextSecondary,
+                                uncheckedTrackColor = IosControlGray,
+                                uncheckedBorderColor = IosHairline,
+                            ),
+                            modifier = Modifier.testTag("settings_antilag_switch"),
+                        )
                     }
                 }
             }
 
-            // Security Architecture
+            // 3. Default Voice Mode (clean, no clutter)
             item {
                 IosSettingsCard {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Icon(Icons.Rounded.Shield, contentDescription = null, tint = IosAccentGreen)
+                        Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = IosAccentBlue)
                         Text(
-                            text = stringResource(R.string.settings_security_title),
+                            text = stringResource(R.string.settings_default_voice_provider),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = IosTextPrimary,
                         )
                     }
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(R.string.settings_security_body),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = IosTextSecondary,
-                    )
                     Spacer(Modifier.height(10.dp))
-                    StatusPill(
-                        label = "Firebase AI Logic + App Check",
-                        dotColor = IosAccentGreen,
-                        containerColor = IosAccentGreenBg,
-                    )
-                }
-            }
-
-            // Default Voice Provider
-            item {
-                IosSettingsCard {
-                    Text(
-                        text = stringResource(R.string.settings_default_voice_provider),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = IosTextPrimary,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         listOf(
                             ProviderId.GEMINI_TTS to "Gemini",
-                            ProviderId.LOCAL_ANDROID_TTS to "Local TTS",
+                            ProviderId.LOCAL_ANDROID_TTS to "Local",
                             ProviderId.ELEVENLABS_PROXY to "ElevenLabs",
                         ).forEach { (id, label) ->
                             FilterChip(
@@ -343,118 +385,7 @@ fun SettingsScreen(
                 }
             }
 
-            // ElevenLabs Backend Proxy
-            item {
-                IosSettingsCard {
-                    Text(
-                        text = stringResource(R.string.settings_elevenlabs_section),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = IosTextPrimary,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(R.string.settings_elevenlabs_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = IosTextSecondary,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    val fieldColors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = IosAccentBlue,
-                        unfocusedBorderColor = IosHairline,
-                        focusedContainerColor = IosControlGray,
-                        unfocusedContainerColor = IosControlGray,
-                        focusedTextColor = IosTextPrimary,
-                        unfocusedTextColor = IosTextPrimary,
-                        focusedLabelColor = IosAccentBlue,
-                        unfocusedLabelColor = IosTextSecondary,
-                        cursorColor = IosAccentBlue,
-                    )
-                    OutlinedTextField(
-                        value = proxyUrl,
-                        onValueChange = { proxyUrl = it },
-                        label = { Text(stringResource(R.string.settings_elevenlabs_url_label)) },
-                        placeholder = { Text(stringResource(R.string.settings_elevenlabs_url_hint)) },
-                        singleLine = true,
-                        colors = fieldColors,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("settings_elevenlabs_url_input"),
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = voiceId,
-                        onValueChange = { voiceId = it },
-                        label = { Text(stringResource(R.string.settings_elevenlabs_voice_label)) },
-                        singleLine = true,
-                        colors = fieldColors,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("settings_elevenlabs_voice_input"),
-                    )
-                    Spacer(Modifier.height(14.dp))
-                    Button(
-                        onClick = {
-                            onSave(
-                                currentSettings.copy(
-                                    defaultVoiceProviderId = defaultProvider,
-                                    elevenLabsProxyUrl = proxyUrl.trim(),
-                                    elevenLabsVoiceId = voiceId.trim(),
-                                ),
-                            )
-                            Toast.makeText(context, R.string.settings_saved, Toast.LENGTH_SHORT).show()
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = IosTextPrimary,
-                            contentColor = IosOledBlack,
-                        ),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
-                            .testTag("settings_save_button"),
-                    ) {
-                        Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.size(8.dp))
-                        Text(
-                            text = stringResource(R.string.settings_save),
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        )
-                    }
-                }
-            }
-
-            // Cloud Sync Ready
-            item {
-                IosSettingsCard {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(Icons.Rounded.CloudQueue, contentDescription = null, tint = IosAccentBlue)
-                        Text(
-                            text = stringResource(R.string.settings_cloud_ready_title),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = IosTextPrimary,
-                        )
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(R.string.settings_cloud_ready_body),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = IosTextSecondary,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    StatusPill(
-                        label = "Room + LocalFileStorage",
-                        dotColor = IosAccentBlue,
-                        containerColor = IosAccentBlueBg,
-                    )
-                }
-            }
-
-            // App Updates (direct APK OTA check & manifest override)
+            // 4. Clean App Updates card (raw URL neatly inside Advanced below)
             item {
                 IosSettingsCard {
                     val statusLabel = when (updateState.status) {
@@ -464,7 +395,11 @@ fun SettingsScreen(
                             R.string.update_status_available,
                             updateState.availableUpdate?.versionName.orEmpty(),
                         )
-                        UpdateCheckStatus.NOT_CONFIGURED -> stringResource(R.string.update_status_not_configured)
+                        UpdateCheckStatus.NOT_CONFIGURED -> stringResource(
+                            R.string.update_current_version_pill,
+                            BuildConfig.VERSION_NAME,
+                            BuildConfig.VERSION_CODE,
+                        )
                         UpdateCheckStatus.ERROR -> stringResource(R.string.update_status_error)
                         UpdateCheckStatus.IDLE -> stringResource(
                             R.string.update_current_version_pill,
@@ -488,7 +423,9 @@ fun SettingsScreen(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.weight(1f).padding(end = 8.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 8.dp),
                         ) {
                             Icon(Icons.Rounded.SystemUpdate, contentDescription = null, tint = IosAccentBlue)
                             Text(
@@ -523,86 +460,32 @@ fun SettingsScreen(
                     }
 
                     Spacer(Modifier.height(12.dp))
-                    val updateFieldColors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = IosAccentBlue,
-                        unfocusedBorderColor = IosHairline,
-                        focusedContainerColor = IosControlGray,
-                        unfocusedContainerColor = IosControlGray,
-                        focusedTextColor = IosTextPrimary,
-                        unfocusedTextColor = IosTextPrimary,
-                        focusedLabelColor = IosAccentBlue,
-                        unfocusedLabelColor = IosTextSecondary,
-                        cursorColor = IosAccentBlue,
-                    )
-                    OutlinedTextField(
-                        value = updateManifestUrl,
-                        onValueChange = { updateManifestUrl = it },
-                        label = { Text(stringResource(R.string.settings_updates_url_label)) },
-                        placeholder = { Text(stringResource(R.string.settings_updates_url_hint)) },
-                        singleLine = true,
-                        colors = updateFieldColors,
+                    Button(
+                        onClick = { onCheckForUpdates(updateManifestUrl.trim()) },
+                        enabled = updateState.status != UpdateCheckStatus.CHECKING,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = IosTextPrimary,
+                            contentColor = IosOledBlack,
+                            disabledContainerColor = Color(0xFF2C2C30),
+                            disabledContentColor = IosTextSecondary,
+                        ),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .testTag("settings_update_url_input"),
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            .height(48.dp)
+                            .testTag("settings_check_updates_button"),
                     ) {
-                        OutlinedButton(
-                            onClick = {
-                                onSaveUpdateManifestUrl(updateManifestUrl.trim())
-                                Toast.makeText(context, R.string.settings_update_url_saved, Toast.LENGTH_SHORT).show()
-                            },
-                            border = BorderStroke(1.dp, IosHairline),
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .testTag("settings_save_update_url_button"),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.settings_updates_save_url),
-                                color = IosTextPrimary,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        Button(
-                            onClick = {
-                                val cleaned = updateManifestUrl.trim()
-                                onSaveUpdateManifestUrl(cleaned)
-                                onCheckForUpdates(cleaned)
-                            },
-                            enabled = updateState.status != UpdateCheckStatus.CHECKING,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = IosTextPrimary,
-                                contentColor = IosOledBlack,
-                                disabledContainerColor = Color(0xFF2C2C30),
-                                disabledContentColor = IosTextSecondary,
+                        Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.size(8.dp))
+                        Text(
+                            text = stringResource(
+                                if (updateState.status == UpdateCheckStatus.CHECKING) R.string.update_status_checking
+                                else R.string.settings_updates_check_btn,
                             ),
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .testTag("settings_check_updates_button"),
-                        ) {
-                            Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.size(6.dp))
-                            Text(
-                                text = stringResource(
-                                    if (updateState.status == UpdateCheckStatus.CHECKING) R.string.update_status_checking
-                                    else R.string.settings_updates_check_btn,
-                                ),
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                            softWrap = false,
+                        )
                     }
 
                     if (updateState.availableUpdate != null) {
@@ -631,7 +514,86 @@ fun SettingsScreen(
                 }
             }
 
-            // Community & Updates
+            // 5. Practical Utilities: Temporary Cache Cleaner & Replay Welcome
+            item {
+                IosSettingsCard {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(Icons.Rounded.CleaningServices, contentDescription = null, tint = IosAccentGreen)
+                        Text(
+                            text = stringResource(R.string.settings_utilities_title),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = IosTextPrimary,
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(
+                            R.string.settings_cache_desc,
+                            formatByteSize(tempCacheBytes),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = IosTextSecondary,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedButton(
+                        enabled = !isClearingCache,
+                        onClick = {
+                            isClearingCache = true
+                            scope.launch {
+                                val freed = withContext(Dispatchers.IO) { clearTempCache(context) }
+                                tempCacheBytes = withContext(Dispatchers.IO) { computeTempCacheBytes(context) }
+                                isClearingCache = false
+                                val msg = context.getString(
+                                    R.string.settings_cache_cleared_toast,
+                                    formatByteSize(freed),
+                                )
+                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        border = BorderStroke(1.dp, IosHairline),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("settings_clear_cache_button"),
+                    ) {
+                        Icon(Icons.Rounded.CleaningServices, contentDescription = null, tint = IosTextPrimary, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.size(8.dp))
+                        Text(
+                            text = stringResource(R.string.settings_clear_cache_btn),
+                            color = IosTextPrimary,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    HorizontalDivider(thickness = 0.8.dp, color = IosHairline)
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = onReplayWelcome,
+                        border = BorderStroke(1.dp, IosHairline),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("settings_replay_welcome_button"),
+                    ) {
+                        Icon(Icons.Rounded.Visibility, contentDescription = null, tint = IosTextSecondary, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.size(8.dp))
+                        Text(
+                            text = stringResource(R.string.settings_replay_welcome_btn),
+                            color = IosTextPrimary,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
+            }
+
+            // 6. Official Website, Updates & Community
             item {
                 IosSettingsCard {
                     Row(
@@ -652,6 +614,29 @@ fun SettingsScreen(
                         color = IosTextSecondary,
                     )
                     Spacer(Modifier.height(12.dp))
+                    Button(
+                        onClick = { openOfficialWebsite(context) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = IosAccentBlueBg,
+                            contentColor = IosAccentBlue,
+                        ),
+                        border = BorderStroke(1.dp, IosAccentBlue.copy(alpha = 0.45f)),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("settings_website_button"),
+                    ) {
+                        Icon(Icons.Rounded.OpenInBrowser, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.size(8.dp))
+                        Text(
+                            text = stringResource(R.string.settings_official_website_btn),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -709,6 +694,143 @@ fun SettingsScreen(
                     }
                 }
             }
+
+            // 7. Collapsible Advanced section (keeps optional proxy & OTA manifest override intact without clutter)
+            item {
+                IosSettingsCard {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showAdvanced = !showAdvanced }
+                            .padding(vertical = 2.dp)
+                            .testTag("settings_advanced_toggle"),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(Icons.Rounded.Tune, contentDescription = null, tint = IosTextSecondary, modifier = Modifier.size(20.dp))
+                            Column {
+                                Text(
+                                    text = stringResource(R.string.settings_advanced_title),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = IosTextPrimary,
+                                )
+                                Text(
+                                    text = stringResource(R.string.settings_advanced_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = IosTextSecondary,
+                                )
+                            }
+                        }
+                        Icon(
+                            imageVector = if (showAdvanced) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            contentDescription = null,
+                            tint = IosTextSecondary,
+                        )
+                    }
+
+                    AnimatedVisibility(visible = showAdvanced) {
+                        val fieldColors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = IosAccentBlue,
+                            unfocusedBorderColor = IosHairline,
+                            focusedContainerColor = IosControlGray,
+                            unfocusedContainerColor = IosControlGray,
+                            focusedTextColor = IosTextPrimary,
+                            unfocusedTextColor = IosTextPrimary,
+                            focusedLabelColor = IosAccentBlue,
+                            unfocusedLabelColor = IosTextSecondary,
+                            cursorColor = IosAccentBlue,
+                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            HorizontalDivider(thickness = 0.8.dp, color = IosHairline)
+                            Text(
+                                text = stringResource(R.string.settings_elevenlabs_section),
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                color = IosTextPrimary,
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_elevenlabs_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = IosTextSecondary,
+                            )
+                            OutlinedTextField(
+                                value = proxyUrl,
+                                onValueChange = { proxyUrl = it },
+                                label = { Text(stringResource(R.string.settings_elevenlabs_url_label)) },
+                                placeholder = { Text(stringResource(R.string.settings_elevenlabs_url_hint)) },
+                                singleLine = true,
+                                colors = fieldColors,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("settings_elevenlabs_url_input"),
+                            )
+                            OutlinedTextField(
+                                value = voiceId,
+                                onValueChange = { voiceId = it },
+                                label = { Text(stringResource(R.string.settings_elevenlabs_voice_label)) },
+                                singleLine = true,
+                                colors = fieldColors,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("settings_elevenlabs_voice_input"),
+                            )
+                            HorizontalDivider(thickness = 0.8.dp, color = IosHairline)
+                            OutlinedTextField(
+                                value = updateManifestUrl,
+                                onValueChange = { updateManifestUrl = it },
+                                label = { Text(stringResource(R.string.settings_updates_url_label)) },
+                                placeholder = { Text(stringResource(R.string.settings_updates_url_hint)) },
+                                singleLine = true,
+                                colors = fieldColors,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("settings_update_url_input"),
+                            )
+                            Button(
+                                onClick = {
+                                    onSave(
+                                        currentSettings.copy(
+                                            defaultVoiceProviderId = defaultProvider,
+                                            elevenLabsProxyUrl = proxyUrl.trim(),
+                                            elevenLabsVoiceId = voiceId.trim(),
+                                            updateManifestUrl = updateManifestUrl.trim(),
+                                        ),
+                                    )
+                                    onSaveUpdateManifestUrl(updateManifestUrl.trim())
+                                    Toast.makeText(context, R.string.settings_saved, Toast.LENGTH_SHORT).show()
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = IosTextPrimary,
+                                    contentColor = IosOledBlack,
+                                ),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("settings_save_button"),
+                            ) {
+                                Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.size(8.dp))
+                                Text(
+                                    text = stringResource(R.string.settings_save),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -730,4 +852,42 @@ private fun IosSettingsCard(
             content = content,
         )
     }
+}
+
+private fun tempCacheDirs(context: Context): List<File> = listOf(
+    File(context.cacheDir, "forge_temp"),
+    File(context.cacheDir, "ak_updates"),
+)
+
+private fun computeTempCacheBytes(context: Context): Long {
+    var total = 0L
+    tempCacheDirs(context).forEach { dir ->
+        if (dir.exists()) {
+            dir.walkBottomUp().forEach { f ->
+                if (f.isFile) total += f.length()
+            }
+        }
+    }
+    return total
+}
+
+private fun clearTempCache(context: Context): Long {
+    var freed = 0L
+    tempCacheDirs(context).forEach { dir ->
+        if (dir.exists()) {
+            dir.walkBottomUp().forEach { f ->
+                if (f != dir) {
+                    val len = if (f.isFile) f.length() else 0L
+                    if (f.delete()) freed += len
+                }
+            }
+        }
+    }
+    return freed
+}
+
+private fun formatByteSize(bytes: Long): String = when {
+    bytes <= 0L -> "0 KB"
+    bytes < 1024L * 1024L -> "${(bytes / 1024L).coerceAtLeast(1L)} KB"
+    else -> String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
 }

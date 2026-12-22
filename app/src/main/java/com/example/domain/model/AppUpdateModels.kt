@@ -87,9 +87,14 @@ data class AppUpdateUiState(
  * Pure Kotlin update rules kept Android-free for fast JVM unit testing.
  */
 object AppUpdateLogic {
-    const val AUTO_CHECK_INTERVAL_MS = 6L * 60L * 60L * 1_000L // 6 hours
+    const val AUTO_CHECK_INTERVAL_MS = 2L * 60L * 1_000L // 2 minutes on resume; cold launch checks immediately
     const val DISMISS_SNOOZE_MS = 24L * 60L * 60L * 1_000L // 24 hours
     const val MIN_APK_BYTES = 16L * 1024L
+
+    fun appendCacheBuster(url: String, timestampMs: Long): String {
+        val separator = if (url.contains('?')) '&' else '?'
+        return "$url${separator}_t=$timestampMs"
+    }
 
     private val moshi: Moshi by lazy {
         Moshi.Builder()

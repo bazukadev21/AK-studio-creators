@@ -67,6 +67,7 @@ import com.example.ui.components.AkBrandLogo
 import com.example.ui.components.AkLogoVariant
 import com.example.ui.components.OFFICIAL_TIKTOK_HANDLE
 import com.example.ui.components.openOfficialTikTok
+import com.example.ui.theme.LocalAntiLagMode
 import com.example.ui.theme.OrbitronFontFamily
 import com.example.ui.theme.PlusJakartaSansFontFamily
 import com.example.ui.theme.StudioViolet
@@ -105,46 +106,62 @@ fun AkWelcomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    var showLogo by remember { mutableStateOf(false) }
-    var showText by remember { mutableStateOf(false) }
-    var showBottom by remember { mutableStateOf(false) }
+    val antiLag = LocalAntiLagMode.current
+    var showLogo by remember { mutableStateOf(antiLag) }
+    var showText by remember { mutableStateOf(antiLag) }
+    var showBottom by remember { mutableStateOf(antiLag) }
 
-    LaunchedEffect(Unit) {
-        showLogo = true
-        delay(180L)
-        showText = true
-        delay(180L)
-        showBottom = true
+    LaunchedEffect(antiLag) {
+        if (antiLag) {
+            showLogo = true
+            showText = true
+            showBottom = true
+        } else {
+            showLogo = true
+            delay(180L)
+            showText = true
+            delay(180L)
+            showBottom = true
+        }
     }
 
-    val ambient = rememberInfiniteTransition(label = "welcome_minimal")
-    val pulse by ambient.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3_800, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "welcome_halo_pulse",
-    )
-    val drift by ambient.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 16_000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "welcome_dust_drift",
-    )
-    val sheen by ambient.animateFloat(
-        initialValue = -0.6f,
-        targetValue = 1.6f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2_800, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "welcome_button_sheen",
-    )
+    val pulse: Float
+    val drift: Float
+    val sheen: Float
+    if (antiLag) {
+        pulse = 0.35f
+        drift = 0f
+        sheen = -1f
+    } else {
+        val ambient = rememberInfiniteTransition(label = "welcome_minimal")
+        pulse = ambient.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 3_800, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "welcome_halo_pulse",
+        ).value
+        drift = ambient.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 16_000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "welcome_dust_drift",
+        ).value
+        sheen = ambient.animateFloat(
+            initialValue = -0.6f,
+            targetValue = 1.6f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 2_800, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "welcome_button_sheen",
+        ).value
+    }
 
     Box(
         modifier = modifier
@@ -152,36 +169,38 @@ fun AkWelcomeScreen(
             .background(Color(0xFF000000)),
         contentAlignment = Alignment.Center,
     ) {
-        // Minimal atmospheric violet halo + whisper-light drifting dust
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            val center = Offset(w * 0.5f, h * 0.40f)
-            val radius = w * (0.68f + 0.10f * pulse)
+        if (!antiLag) {
+            // Minimal atmospheric violet halo + whisper-light drifting dust
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val w = size.width
+                val h = size.height
+                val center = Offset(w * 0.5f, h * 0.40f)
+                val radius = w * (0.68f + 0.10f * pulse)
 
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        StudioViolet.copy(alpha = 0.24f + 0.12f * pulse),
-                        Color(0xFF3B1272).copy(alpha = 0.08f + 0.05f * pulse),
-                        Color.Transparent,
-                    ),
-                    center = center,
-                    radius = radius,
-                ),
-                radius = radius,
-                center = center,
-            )
-
-            calmAmbientDust.forEach { d ->
-                val yNorm = (d.y - drift * d.speed + 2f) % 1f
-                val twinkle = sin(drift * 2 * PI + d.phase).toFloat() * 0.5f + 0.5f
-                val alpha = (0.14f + 0.38f * twinkle) * sin(yNorm * PI).toFloat().coerceIn(0f, 1f)
                 drawCircle(
-                    color = Color(0xFFE9D5FF).copy(alpha = alpha),
-                    radius = d.sizeDp.dp.toPx(),
-                    center = Offset(d.x * w, yNorm * h),
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            StudioViolet.copy(alpha = 0.24f + 0.12f * pulse),
+                            Color(0xFF3B1272).copy(alpha = 0.08f + 0.05f * pulse),
+                            Color.Transparent,
+                        ),
+                        center = center,
+                        radius = radius,
+                    ),
+                    radius = radius,
+                    center = center,
                 )
+
+                calmAmbientDust.forEach { d ->
+                    val yNorm = (d.y - drift * d.speed + 2f) % 1f
+                    val twinkle = sin(drift * 2 * PI + d.phase).toFloat() * 0.5f + 0.5f
+                    val alpha = (0.14f + 0.38f * twinkle) * sin(yNorm * PI).toFloat().coerceIn(0f, 1f)
+                    drawCircle(
+                        color = Color(0xFFE9D5FF).copy(alpha = alpha),
+                        radius = d.sizeDp.dp.toPx(),
+                        center = Offset(d.x * w, yNorm * h),
+                    )
+                }
             }
         }
 
@@ -352,24 +371,31 @@ fun AkWelcomeScreen(
                                 color = Color(0xFFD8B4FE).copy(alpha = 0.45f),
                                 shape = RoundedCornerShape(16.dp),
                             )
-                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                            .drawWithContent {
-                                drawContent()
-                                val bandW = size.width * 0.28f
-                                val startX = sheen * size.width - bandW * 0.5f
-                                drawRect(
-                                    brush = Brush.linearGradient(
-                                        colors = listOf(
-                                            Color.Transparent,
-                                            Color.White.copy(alpha = 0.22f),
-                                            Color.Transparent,
-                                        ),
-                                        start = Offset(startX, 0f),
-                                        end = Offset(startX + bandW, size.height),
-                                    ),
-                                    blendMode = BlendMode.SrcAtop,
-                                )
-                            }
+                            .then(
+                                if (antiLag) {
+                                    Modifier
+                                } else {
+                                    Modifier
+                                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                                        .drawWithContent {
+                                            drawContent()
+                                            val bandW = size.width * 0.28f
+                                            val startX = sheen * size.width - bandW * 0.5f
+                                            drawRect(
+                                                brush = Brush.linearGradient(
+                                                    colors = listOf(
+                                                        Color.Transparent,
+                                                        Color.White.copy(alpha = 0.22f),
+                                                        Color.Transparent,
+                                                    ),
+                                                    start = Offset(startX, 0f),
+                                                    end = Offset(startX + bandW, size.height),
+                                                ),
+                                                blendMode = BlendMode.SrcAtop,
+                                            )
+                                        }
+                                },
+                            )
                             .clickable(onClick = onEnterStudio)
                             .testTag("welcome_enter_button"),
                         contentAlignment = Alignment.Center,

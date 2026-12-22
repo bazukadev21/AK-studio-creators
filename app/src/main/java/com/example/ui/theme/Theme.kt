@@ -5,7 +5,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.unit.dp
+
+val LocalAntiLagMode = compositionLocalOf { false }
 
 private val ForgeDarkColorScheme = darkColorScheme(
     primary = ForgeAmber,

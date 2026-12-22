@@ -66,6 +66,7 @@ import com.example.R
 import com.example.domain.util.SubtitleFormatter
 import com.example.ui.theme.BorderSubtle
 import com.example.ui.theme.GraphiteSurface
+import com.example.ui.theme.LocalAntiLagMode
 import com.example.ui.theme.ObsidianBackground
 import com.example.ui.theme.StatusError
 import com.example.ui.theme.StatusErrorContainer
@@ -248,16 +249,22 @@ fun AnimatedWaveformBars(
     barCount: Int = 28,
     modifier: Modifier = Modifier,
 ) {
-    val transition = rememberInfiniteTransition(label = "waveform")
-    val phase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2 * PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "wave_phase",
-    )
+    val antiLag = LocalAntiLagMode.current
+    val phase = if (isActive && !antiLag) {
+        val transition = rememberInfiniteTransition(label = "waveform")
+        val animatedPhase by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = (2 * PI).toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1200, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "wave_phase",
+        )
+        animatedPhase
+    } else {
+        0f
+    }
 
     Canvas(
         modifier = modifier
@@ -267,9 +274,11 @@ fun AnimatedWaveformBars(
         val gap = 4.dp.toPx()
         val barWidth = ((size.width - gap * (barCount - 1)) / barCount).coerceAtLeast(2.dp.toPx())
         for (i in 0 until barCount) {
-            val ratio = if (isActive) {
+            val ratio = if (isActive && !antiLag) {
                 val wave = sin(phase + i * 0.55f) * 0.5f + 0.5f
                 0.22f + wave * 0.78f
+            } else if (isActive) {
+                0.35f + (sin(i * 0.9f) * 0.5f + 0.5f) * 0.48f
             } else {
                 0.18f + (sin(i * 0.9f) * 0.5f + 0.5f) * 0.34f
             }
@@ -418,28 +427,38 @@ fun GlowingIconOrb(
     iconSize: Dp = 22.dp,
     contentDescription: String? = null,
 ) {
+    val antiLag = LocalAntiLagMode.current
     Box(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(
-                        accent.copy(alpha = 0.34f),
-                        accent.copy(alpha = 0.12f),
-                        ObsidianBackground.copy(alpha = 0.90f),
-                    ),
-                ),
-            )
-            .border(
-                width = 1.dp,
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        accent.copy(alpha = 0.72f),
-                        accent.copy(alpha = 0.22f),
-                    ),
-                ),
-                shape = CircleShape,
+            .then(
+                if (antiLag) {
+                    Modifier
+                        .background(accent.copy(alpha = 0.16f))
+                        .border(width = 1.dp, color = accent.copy(alpha = 0.45f), shape = CircleShape)
+                } else {
+                    Modifier
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(
+                                    accent.copy(alpha = 0.34f),
+                                    accent.copy(alpha = 0.12f),
+                                    ObsidianBackground.copy(alpha = 0.90f),
+                                ),
+                            ),
+                        )
+                        .border(
+                            width = 1.dp,
+                            brush = Brush.linearGradient(
+                                colors = listOf(
+                                    accent.copy(alpha = 0.72f),
+                                    accent.copy(alpha = 0.22f),
+                                ),
+                            ),
+                            shape = CircleShape,
+                        )
+                },
             ),
         contentAlignment = Alignment.Center,
     ) {

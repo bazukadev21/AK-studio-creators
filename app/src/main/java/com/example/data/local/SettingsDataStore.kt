@@ -50,6 +50,7 @@ class SettingsDataStore(private val context: Context) {
         val LAST_UPDATE_CHECK_AT_MS = longPreferencesKey("last_update_check_at_ms")
         val DISMISSED_UPDATE_VERSION_CODE = intPreferencesKey("dismissed_update_version_code")
         val DISMISSED_UPDATE_AT_MS = longPreferencesKey("dismissed_update_at_ms")
+        val ANTI_LAG_MODE = booleanPreferencesKey("anti_lag_mode")
     }
 
     val settingsFlow: Flow<EngineSettings> = context.forgePrefsDataStore.data.map { prefs ->
@@ -90,6 +91,7 @@ class SettingsDataStore(private val context: Context) {
             lastUpdateCheckAtMs = prefs[Keys.LAST_UPDATE_CHECK_AT_MS] ?: 0L,
             dismissedUpdateVersionCode = (prefs[Keys.DISMISSED_UPDATE_VERSION_CODE] ?: 0).coerceAtLeast(0),
             dismissedUpdateAtMs = prefs[Keys.DISMISSED_UPDATE_AT_MS] ?: 0L,
+            antiLagMode = prefs[Keys.ANTI_LAG_MODE] ?: false,
         )
     }
 
@@ -122,6 +124,7 @@ class SettingsDataStore(private val context: Context) {
             prefs[Keys.LAST_UPDATE_CHECK_AT_MS] = settings.lastUpdateCheckAtMs
             prefs[Keys.DISMISSED_UPDATE_VERSION_CODE] = settings.dismissedUpdateVersionCode.coerceAtLeast(0)
             prefs[Keys.DISMISSED_UPDATE_AT_MS] = settings.dismissedUpdateAtMs
+            prefs[Keys.ANTI_LAG_MODE] = settings.antiLagMode
         }
     }
 }

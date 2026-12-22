@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.theme.GraphiteSurface
+import com.example.ui.theme.LocalAntiLagMode
 import com.example.ui.theme.StudioViolet
 import com.example.ui.theme.StudioVioletLight
 
@@ -88,9 +89,11 @@ fun AkBrandLogo(
     isProcessing: Boolean = false,
     contentDescription: String? = stringResource(R.string.app_name),
 ) {
+    val antiLag = LocalAntiLagMode.current
+    val effectiveProcessing = isProcessing && !antiLag
     val activeFactor by animateFloatAsState(
-        targetValue = if (isProcessing) 1f else 0f,
-        animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
+        targetValue = if (effectiveProcessing) 1f else 0f,
+        animationSpec = tween(durationMillis = if (antiLag) 0 else 360, easing = FastOutSlowInEasing),
         label = "ak_logo_active_factor",
     )
 
@@ -98,7 +101,7 @@ fun AkBrandLogo(
         modifier = modifier.aspectRatio(variant.intrinsicAspectRatio),
         contentAlignment = Alignment.Center,
     ) {
-        if (isProcessing || activeFactor > 0.01f) {
+        if (!antiLag && (effectiveProcessing || activeFactor > 0.01f)) {
             AnimatedAkLogoLayer(
                 variant = variant,
                 activeFactor = activeFactor,
@@ -215,10 +218,11 @@ fun AkProcessingBanner(
     modifier: Modifier = Modifier,
     logoHeight: Dp = 26.dp,
 ) {
+    val antiLag = LocalAntiLagMode.current
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(240)),
-        exit = fadeOut(tween(300)),
+        enter = fadeIn(tween(if (antiLag) 0 else 240)),
+        exit = fadeOut(tween(if (antiLag) 0 else 300)),
         modifier = modifier,
     ) {
         Surface(

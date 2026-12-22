@@ -226,6 +226,7 @@ data class EngineSettings(
     val lastUpdateCheckAtMs: Long = 0L,
     val dismissedUpdateVersionCode: Int = 0,
     val dismissedUpdateAtMs: Long = 0L,
+    val antiLagMode: Boolean = false,
 ) {
     val isElevenLabsConfigured: Boolean
         get() = elevenLabsProxyUrl.trim().startsWith("https://", ignoreCase = true) &&
