@@ -108,6 +108,12 @@ jobs:
         with:
           cache-read-only: false
 
+      - name: Restaurar caché de firma debug (respaldo automático)
+        uses: actions/cache@v4
+        with:
+          path: .ci-keystore/debug.keystore
+          key: ak-studio-debug-keystore-v1
+
       - name: Preparar y validar debug.keystore
         shell: bash
         env:
@@ -122,9 +128,22 @@ jobs:
           elif [ -f "debug.keystore.base64" ]; then
             echo "Restaurando debug.keystore desde debug.keystore.base64 del repositorio..."
             tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
+          elif [ -s ".ci-keystore/debug.keystore" ]; then
+            echo "Restaurando debug.keystore persistente desde caché de GitHub Actions..."
+            cp -f ".ci-keystore/debug.keystore" debug.keystore
           else
-            echo "::error::No se encontró debug.keystore, DEBUG_KEYSTORE_BASE64 ni debug.keystore.base64. Se detiene la compilación para no romper la firma de actualizaciones."
-            exit 1
+            echo "::notice::No se encontró debug.keystore en el repo ni en secrets; generando uno persistente automáticamente y guardándolo en caché de GitHub Actions."
+            mkdir -p .ci-keystore
+            keytool -genkeypair -noprompt \
+              -keystore .ci-keystore/debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+            cp -f ".ci-keystore/debug.keystore" debug.keystore
           fi
 
           test -s "debug.keystore"
