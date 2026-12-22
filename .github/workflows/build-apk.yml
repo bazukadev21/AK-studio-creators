@@ -1,4 +1,4 @@
-name: Build AK Studio Creators APK
+name: Build & Release AK Studio Creator APK
 
 on:
   push:
@@ -15,14 +15,17 @@ permissions:
   contents: write
 
 jobs:
-  build-debug-apk:
-    name: Compilar APK Debug
+  build-and-release-apk:
+    name: Compilar, Validar y Publicar AK-Studio-Creator.apk
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
     steps:
-      - name: Descargar código del repositorio
+      - name: Descargar código más reciente del repositorio
         uses: actions/checkout@v4
+        with:
+          clean: true
+          fetch-depth: 1
 
       - name: Configurar Java 21 (Temurin)
         uses: actions/setup-java@v4
@@ -35,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Detectar Android SDK preinstalado en ubuntu-latest sin sobrescribirlo
+          # Reutilizar Android SDK preinstalado en ubuntu-latest sin sobrescribirlo ni duplicar cmdline-tools
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           mkdir -p "$SDK_ROOT"
 
@@ -46,7 +49,7 @@ jobs:
 
           echo "Usando Android SDK en: $SDK_ROOT"
 
-          # Localizar sdkmanager existente (evita descargar cmdline-tools duplicados o en conflicto con v20.0)
+          # Localizar sdkmanager existente (evita conflicto con cmdline-tools v20.0 preinstalado)
           SDKMANAGER=""
           if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
             SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
@@ -78,7 +81,7 @@ jobs:
           # Aceptar licencias sin fallar por códigos de salida de yes/pipe
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
 
-          # Instalar solo los paquetes faltantes requeridos por app/build.gradle.kts (compileSdk 37.0, targetSdk 37)
+          # Instalar solo los componentes faltantes requeridos por app/build.gradle.kts (compileSdk 37.0, targetSdk 37)
           TO_INSTALL=()
           [ -d "$SDK_ROOT/platform-tools" ] || TO_INSTALL+=("platform-tools")
           [ -d "$SDK_ROOT/platforms/android-37.0" ] || TO_INSTALL+=("platforms;android-37.0")
@@ -94,27 +97,25 @@ jobs:
             echo "Todos los componentes requeridos ya están instalados."
           fi
 
-          echo "Platforms disponibles:"
-          ls -1 "$SDK_ROOT/platforms" || true
-          echo "Build-Tools disponibles:"
-          ls -1 "$SDK_ROOT/build-tools" || true
-
           test -d "$SDK_ROOT/platforms/android-37.0"
           test -d "$SDK_ROOT/build-tools/37.0.0"
+          test -x "$SDK_ROOT/build-tools/37.0.0/apksigner"
+          test -x "$SDK_ROOT/build-tools/37.0.0/aapt2"
+          echo "Build-Tools 37.0.0 y Platform android-37.0 verificados."
 
       - name: Configurar Gradle y caché
         uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: false
 
-      - name: Preparar debug.keystore para la firma debug
+      - name: Preparar y validar debug.keystore
         shell: bash
         env:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
           if [ -f "debug.keystore" ]; then
-            echo "debug.keystore ya existe."
+            echo "debug.keystore encontrado en el workspace."
           elif [ -n "${DEBUG_KEYSTORE_BASE64}" ]; then
             echo "Restaurando debug.keystore desde secret DEBUG_KEYSTORE_BASE64..."
             printf '%s' "${DEBUG_KEYSTORE_BASE64}" | tr -d '\r\n ' | base64 -d > debug.keystore
@@ -122,30 +123,33 @@ jobs:
             echo "Restaurando debug.keystore desde debug.keystore.base64 del repositorio..."
             tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
           else
-            echo "No se encontró debug.keystore; generando uno de depuración compatible..."
-            keytool -genkeypair -v \
-              -keystore debug.keystore \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+            echo "::error::No se encontró debug.keystore, DEBUG_KEYSTORE_BASE64 ni debug.keystore.base64. Se detiene la compilación para no romper la firma de actualizaciones."
+            exit 1
           fi
-          test -s "debug.keystore"
 
-      - name: Verificar archivos requeridos del proyecto
+          test -s "debug.keystore"
+          keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey >/dev/null
+          echo "debug.keystore verificado correctamente (alias androiddebugkey)."
+
+      - name: Verificar estructura y archivos requeridos del proyecto
         shell: bash
         run: |
           set -euo pipefail
-          test -f "gradlew"
-          test -f "settings.gradle.kts"
-          test -f "build.gradle.kts"
-          test -f "app/build.gradle.kts"
-          test -f "gradle/libs.versions.toml"
-          test -f "gradle/wrapper/gradle-wrapper.properties"
-          test -f ".env.example"
+          for req in \
+            "gradlew" \
+            "settings.gradle.kts" \
+            "build.gradle.kts" \
+            "app/build.gradle.kts" \
+            "app/src/main/AndroidManifest.xml" \
+            "gradle/libs.versions.toml" \
+            "gradle/wrapper/gradle-wrapper.properties" \
+            ".env.example"; do
+            if [ ! -f "$req" ]; then
+              echo "::error::Falta archivo requerido del proyecto: $req"
+              exit 1
+            fi
+          done
+
           echo "Versión de Gradle configurada:"
           grep "distributionUrl" gradle/wrapper/gradle-wrapper.properties
           echo "Versión de Java activa:"
@@ -160,20 +164,28 @@ jobs:
         shell: bash
         run: chmod +x ./gradlew
 
-      - name: Calcular versión automática y URLs de GitHub Releases
+      - name: Calcular versión, nombre oficial y URLs de Release
         shell: bash
         env:
           CUSTOM_UPDATE_MANIFEST_URL: ${{ secrets.UPDATE_MANIFEST_URL || vars.UPDATE_MANIFEST_URL || '' }}
         run: |
           set -euo pipefail
+          APP_ID="com.aistudio.forgecreative.qrmtxk"
           VERSION_CODE=$((1 + GITHUB_RUN_NUMBER))
           VERSION_NAME="1.0.${VERSION_CODE}"
           TAG_NAME="v${VERSION_NAME}"
-          APK_FILE_NAME="ak-studio-creators-${TAG_NAME}.apk"
+          APK_FILE_NAME="AK-Studio-Creator.apk"
           DEFAULT_MANIFEST_URL="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/update.json"
           APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG_NAME}/${APK_FILE_NAME}"
-          EFFECTIVE_MANIFEST_URL="${CUSTOM_UPDATE_MANIFEST_URL:-$DEFAULT_MANIFEST_URL}"
+          TRIMMED_CUSTOM_URL="$(printf '%s' "${CUSTOM_UPDATE_MANIFEST_URL}" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+          EFFECTIVE_MANIFEST_URL="${TRIMMED_CUSTOM_URL:-$DEFAULT_MANIFEST_URL}"
 
+          if [[ ! "$EFFECTIVE_MANIFEST_URL" =~ ^https:// ]]; then
+            echo "::error::UPDATE_MANIFEST_URL debe iniciar con https:// (valor recibido: $EFFECTIVE_MANIFEST_URL)"
+            exit 1
+          fi
+
+          echo "AK_APP_ID=$APP_ID" >> "$GITHUB_ENV"
           echo "AK_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
           echo "AK_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
           echo "AK_TAG_NAME=$TAG_NAME" >> "$GITHUB_ENV"
@@ -181,106 +193,216 @@ jobs:
           echo "AK_APK_URL=$APK_URL" >> "$GITHUB_ENV"
           echo "UPDATE_MANIFEST_URL=$EFFECTIVE_MANIFEST_URL" >> "$GITHUB_ENV"
 
+          echo "Paquete esperado: $APP_ID"
           echo "Versión automática: $VERSION_NAME (versionCode=$VERSION_CODE)"
-          echo "Manifiesto de actualización: $EFFECTIVE_MANIFEST_URL"
+          echo "Archivo final: $APK_FILE_NAME"
+          echo "Manifiesto OTA: $EFFECTIVE_MANIFEST_URL"
           echo "URL directa del APK: $APK_URL"
 
+          # Escribir UPDATE_MANIFEST_URL en .env para el build sin duplicar entradas
           touch .env
           grep -v '^UPDATE_MANIFEST_URL=' .env > .env.tmp || true
           mv .env.tmp .env
           printf 'UPDATE_MANIFEST_URL=%s\n' "${EFFECTIVE_MANIFEST_URL}" >> .env
 
-      - name: Compilar APK con Gradle (assembleDebug)
-        shell: bash
-        run: ./gradlew :app:assembleDebug --stacktrace --no-daemon
-
-      - name: Verificar APK generado y preparar Release
-        id: verify_apk
+      - name: Limpiar APK previos y compilar APK nuevo (assembleDebug)
         shell: bash
         run: |
           set -euo pipefail
-          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
-          if [ ! -s "$APK_PATH" ]; then
-            echo "::error::No se encontró el APK esperado o está vacío: $APK_PATH"
+          # Garantiza que nunca se reutilice un APK ni artefacto de compilaciones anteriores
+          rm -rf app/build/outputs/apk dist
+          ./gradlew :app:assembleDebug --stacktrace --no-daemon
+
+      - name: Validar estructura, paquete, versión, firma y preparar Release
+        id: validate_apk
+        shell: bash
+        run: |
+          set -euo pipefail
+          RAW_APK="app/build/outputs/apk/debug/app-debug.apk"
+          BUILD_TOOLS="$ANDROID_SDK_ROOT/build-tools/37.0.0"
+
+          if [ ! -s "$RAW_APK" ]; then
+            echo "::error::No se generó el APK esperado o está vacío: $RAW_APK"
             find app/build/outputs -maxdepth 4 -ls || true
             exit 1
           fi
 
-          rm -rf dist
           mkdir -p dist
           RELEASE_APK="dist/${AK_APK_FILE_NAME}"
-          cp "$APK_PATH" "$RELEASE_APK"
+          cp -f "$RAW_APK" "$RELEASE_APK"
 
+          # 1. Comprobar tamaño mínimo real (descarta archivos corruptos o truncados)
+          APK_BYTES="$(wc -c < "$RELEASE_APK" | tr -d ' ')"
+          if [ "$APK_BYTES" -lt 1048576 ]; then
+            echo "::error::El APK es demasiado pequeño (${APK_BYTES} bytes). Posible compilación incompleta o dañada."
+            exit 1
+          fi
+
+          # 2. Verificar integridad ZIP y entradas esenciales de un APK Android válido
+          echo "Verificando estructura ZIP/APK..."
+          unzip -tq "$RELEASE_APK"
+          APK_LIST="$(unzip -Z1 "$RELEASE_APK")"
+          for entry in "AndroidManifest.xml" "resources.arsc"; do
+            if ! grep -Fxq "$entry" <<< "$APK_LIST"; then
+              echo "::error::El APK no contiene la entrada obligatoria: $entry"
+              exit 1
+            fi
+          done
+          if ! grep -Eq '^classes[0-9]*\.dex$' <<< "$APK_LIST"; then
+            echo "::error::El APK no contiene archivos DEX ejecutables (classes*.dex)."
+            exit 1
+          fi
+
+          # 3. Verificar identificador del paquete, versionCode y versionName reales dentro del APK
+          echo "Verificando metadatos del paquete con aapt2..."
+          BADGING="$("$BUILD_TOOLS/aapt2" dump badging "$RELEASE_APK")"
+          echo "$BADGING" | head -n 5
+
+          ACTUAL_APP_ID="$(echo "$BADGING" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -n 1)"
+          ACTUAL_VER_CODE="$(echo "$BADGING" | sed -n "s/^package: .* versionCode='\([^']*\)'.*/\1/p" | head -n 1)"
+          ACTUAL_VER_NAME="$(echo "$BADGING" | sed -n "s/^package: .* versionName='\([^']*\)'.*/\1/p" | head -n 1)"
+          ACTUAL_LABEL="$(echo "$BADGING" | sed -n "s/^application-label:'\([^']*\)'.*/\1/p" | head -n 1)"
+
+          if [ "$ACTUAL_APP_ID" != "$AK_APP_ID" ]; then
+            echo "::error::Identificador de paquete incorrecto: esperado='$AK_APP_ID', obtenido='$ACTUAL_APP_ID'"
+            exit 1
+          fi
+          if [ "$ACTUAL_VER_CODE" != "$AK_VERSION_CODE" ]; then
+            echo "::error::versionCode incorrecto: esperado='$AK_VERSION_CODE', obtenido='$ACTUAL_VER_CODE'"
+            exit 1
+          fi
+          if [ "$ACTUAL_VER_NAME" != "$AK_VERSION_NAME" ]; then
+            echo "::error::versionName incorrecto: esperado='$AK_VERSION_NAME', obtenido='$ACTUAL_VER_NAME'"
+            exit 1
+          fi
+          if [ -z "$ACTUAL_LABEL" ]; then
+            echo "::error::El APK no define una etiqueta de aplicación (application-label)."
+            exit 1
+          fi
+
+          # 4. Verificar firma criptográfica válida para instalación/actualización en Android
+          echo "Verificando firma con apksigner..."
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$RELEASE_APK"
+
+          # 5. Calcular SHA-256 y generar update.json + notas del Release
           APK_SIZE="$(du -h "$RELEASE_APK" | cut -f1)"
           APK_SHA256="$(sha256sum "$RELEASE_APK" | cut -d' ' -f1)"
-          COMMIT_MSG="$(git log -1 --pretty=%s 2>/dev/null || echo 'Mejoras y correcciones en AK STUDIO CREATORS')"
+          COMMIT_MSG="$(git log -1 --pretty=%s 2>/dev/null | tr '\r\n' '  ' || true)"
+          [ -n "${COMMIT_MSG// }" ] || COMMIT_MSG="Actualización con las últimas mejoras de AK Studio Creator."
 
           echo "APK_SHA256=$APK_SHA256" >> "$GITHUB_ENV"
-          echo "AK_COMMIT_MSG=$COMMIT_MSG" >> "$GITHUB_ENV"
+          echo "APK_SIZE=$APK_SIZE" >> "$GITHUB_ENV"
 
-          APK_SHA256="$APK_SHA256" COMMIT_MSG="$COMMIT_MSG" python3 -c '
+          APK_SHA256="$APK_SHA256" COMMIT_MSG="$COMMIT_MSG" APK_BYTES="$APK_BYTES" APK_SIZE="$APK_SIZE" ACTUAL_LABEL="$ACTUAL_LABEL" python3 -c '
           import json, os
-          msg = os.environ["COMMIT_MSG"].strip() or "Actualización de AK STUDIO CREATORS"
+
+          msg = os.environ["COMMIT_MSG"].strip() or "Actualización de AK Studio Creator."
           mandatory = ("[obligatoria]" in msg.lower()) or ("[mandatory]" in msg.lower())
+          version_code = int(os.environ["AK_VERSION_CODE"])
+          version_name = os.environ["AK_VERSION_NAME"]
+          apk_url = os.environ["AK_APK_URL"]
+          sha256 = os.environ["APK_SHA256"]
+          apk_file = os.environ["AK_APK_FILE_NAME"]
+          apk_size = os.environ["APK_SIZE"]
+          app_id = os.environ["AK_APP_ID"]
+          label = os.environ["ACTUAL_LABEL"]
+
           payload = {
-              "versionCode": int(os.environ["AK_VERSION_CODE"]),
-              "versionName": os.environ["AK_VERSION_NAME"],
+              "versionCode": version_code,
+              "versionName": version_name,
               "mandatory": mandatory,
               "minSupportedVersionCode": 1,
-              "apkUrl": os.environ["AK_APK_URL"],
+              "apkUrl": apk_url,
               "changelog": msg,
-              "sha256": os.environ["APK_SHA256"],
+              "sha256": sha256,
           }
           with open("dist/update.json", "w", encoding="utf-8") as f:
               json.dump(payload, f, ensure_ascii=False, indent=2)
+
+          notes = "\n".join([
+              f"## {label} — v{version_name} (build {version_code})",
+              "",
+              "### Novedades de esta versión",
+              f"- {msg}",
+              "",
+              "### Detalles del archivo",
+              f"- **Archivo:** `{apk_file}` ({apk_size})",
+              f"- **Paquete:** `{app_id}`",
+              f"- **SHA-256:** `{sha256}`",
+              "- **Firma:** verificada con `apksigner` (conserva datos y configuraciones al actualizar).",
+              "",
+              "Descarga `AK-Studio-Creator.apk` directamente desde los assets de este Release.",
+          ]) + "\n"
+          with open("dist/release-notes.md", "w", encoding="utf-8") as f:
+              f.write(notes)
           '
 
-          echo "APK generado correctamente: $RELEASE_APK ($APK_SIZE)"
-          echo "SHA-256: $APK_SHA256"
-          echo "Contenido de dist/update.json:"
-          cat dist/update.json
+          # 6. Validar update.json generado antes de publicar
+          python3 -c '
+          import json, os
+          with open("dist/update.json", encoding="utf-8") as f:
+              d = json.load(f)
+          assert d["versionCode"] == int(os.environ["AK_VERSION_CODE"])
+          assert d["versionName"] == os.environ["AK_VERSION_NAME"]
+          assert d["apkUrl"].startswith("https://") and d["apkUrl"].endswith("/AK-Studio-Creator.apk")
+          assert len(d["sha256"]) == 64
+          print("update.json validado correctamente.")
+          '
+
+          echo "Validación completa exitosa: $RELEASE_APK ($APK_SIZE, SHA-256=$APK_SHA256)"
           {
-            echo "### AK STUDIO CREATORS — Versión ${AK_TAG_NAME} publicada automáticamente"
+            echo "### AK Studio Creator — Versión ${AK_TAG_NAME} validada y lista"
             echo ""
             echo "- **Archivo:** \`${AK_APK_FILE_NAME}\` ($APK_SIZE)"
+            echo "- **Paquete:** \`${ACTUAL_APP_ID}\`"
+            echo "- **Versión:** \`${ACTUAL_VER_NAME}\` (build \`${ACTUAL_VER_CODE}\`)"
             echo "- **SHA-256:** \`${APK_SHA256}\`"
             echo "- **Descarga directa:** ${AK_APK_URL}"
             echo "- **Manifiesto OTA:** ${UPDATE_MANIFEST_URL}"
-            echo "- **Artifact:** En la sección **Artifacts** → \`AK-STUDIO-CREATORS-debug-apk\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Publicar Release y update.json automáticamente en GitHub Releases
+      - name: Publicar nuevo GitHub Release (AK-Studio-Creator.apk + update.json)
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           RELEASE_APK="dist/${AK_APK_FILE_NAME}"
+          test -s "$RELEASE_APK"
+          test -s "dist/update.json"
+          test -s "dist/release-notes.md"
+
           if gh release view "$AK_TAG_NAME" >/dev/null 2>&1; then
             echo "Actualizando Release existente $AK_TAG_NAME..."
             gh release upload "$AK_TAG_NAME" "$RELEASE_APK" "dist/update.json" --clobber
+            gh release edit "$AK_TAG_NAME" \
+              --title "AK Studio Creator ${AK_TAG_NAME}" \
+              --notes-file dist/release-notes.md \
+              --latest
           else
             echo "Creando Release nuevo $AK_TAG_NAME..."
             gh release create "$AK_TAG_NAME" "$RELEASE_APK" "dist/update.json" \
-              --title "AK STUDIO CREATORS ${AK_TAG_NAME}" \
-              --notes "${AK_COMMIT_MSG}" \
+              --target "${GITHUB_SHA}" \
+              --title "AK Studio Creator ${AK_TAG_NAME}" \
+              --notes-file dist/release-notes.md \
               --latest
           fi
 
-      - name: Publicar APK como artefacto descargable
+      - name: Publicar APK como artefacto descargable en Actions
         uses: actions/upload-artifact@v4
         with:
-          name: AK-STUDIO-CREATORS-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: AK-Studio-Creator-apk
+          path: dist/AK-Studio-Creator.apk
           if-no-files-found: error
           retention-days: 30
 
-      - name: Reportar fallo en el resumen
+      - name: Reportar fallo en el resumen (sin publicar Release)
         if: failure()
         shell: bash
         run: |
           {
-            echo "### AK STUDIO CREATORS — La compilación del APK falló"
+            echo "### AK Studio Creator — Compilación o validación fallida"
             echo ""
-            echo "Revisa el paso marcado en rojo en los registros superiores para ver la causa exacta."
+            echo "La publicación del Release se detuvo automáticamente para evitar subir un APK incompleto o dañado."
+            echo "Revisa el paso marcado en rojo arriba para ver el mensaje de error real."
           } >> "$GITHUB_STEP_SUMMARY"
